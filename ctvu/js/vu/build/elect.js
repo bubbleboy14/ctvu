@@ -108,7 +108,7 @@ vu.build.elect = {
 				], "topbordered margined padded"));
 			} else if (k == "panel")
 				cont.push(lec.controls.panel(app, saveUp));
-			else if (k != "carpentry") { // (carpentry variety is fixed - it's what kind of furniture)
+			else if (CT.module("templates.one.appliance")[k]) { // has varieties (not eg carpentry - whose variety is what kind of furniture - or mirror)
 				cont.push(vbc.vtemplate(app, () => saveUp("variety", app.rebuild)));
 				// TODO: elevator targets[]; gate width/height/door{}; computer programs{}?
 				if (isgate)
