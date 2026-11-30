@@ -84,6 +84,7 @@ vu.clix = {
 		room.perOpenable(tog => tog.onReady(() => vc.register(tog)));
 		room.perUsable(tog => tog.onReady(() => vc.register(tog)));
 		room.perPanel(tog => tog.onReady(() => vc.register(tog)));
+		room.perKind("carpentry", c => c.opts.fixture && c.onReady(() => vc.register(c))); // (others are objects)
 	},
 	auto: function(p) {
 		vu.help.triggerize(p.brain, vu.clix.opts.auto, vu.squad.emit);

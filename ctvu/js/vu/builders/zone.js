@@ -39,7 +39,7 @@ vu.builders.zone = {
 				target.opts.position = opts.position;
 				if (["floor", "obstacle", "wall", "ramp", "boulder", "stala"].includes(kind))
 					vu.build.struct.posup(target);
-				else if (zc.Appliance.varieties.includes(kind))
+				else if (target.opts.fixture || zc.Appliance.varieties.includes(kind)) // appliances + fixtures (incl carpentry)
 					vu.build.elect.posup(target);
 				else {
 					if ("wall" in target.opts)
@@ -107,6 +107,7 @@ vu.builders.zone = {
 			_.mima();
 
 			vu.build.elect.electrical();
+			vu.build.elect.fixtures();
 			vu.build.struct.structural();
 			vu.build.furn.furnishings();
 			vu.build.port.requests();

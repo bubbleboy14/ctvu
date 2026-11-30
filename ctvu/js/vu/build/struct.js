@@ -91,7 +91,8 @@ vu.build.struct = {
 			bs.structs("boulder"),
 			bs.structs("stala"),
 			bs.structs("clutter"),
-			vb.core.getSel("electrical")
+			vb.core.getSel("electrical"),
+			vb.core.getSel("fixtures")
 		]), selz = vb.core.getSel();
 		selz.structural = sel;
 		sel.update = function() {
@@ -105,6 +106,7 @@ vu.build.struct = {
 			selz.stalas.update();
 			selz.clutters.update();
 			selz.electrical.update();
+			selz.fixtures.update();
 		};
 	},
 	struct: function(variety, fopts, i) {

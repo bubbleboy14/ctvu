@@ -3,11 +3,11 @@ vu.build.elect = {
 		nodes: {},
 		up: function() {
 			var ro = vu.build.elect._.opts();
-			vu.storage.setOpts(ro.key, { electrical: ro.electrical });
+			vu.storage.setOpts(ro.key, { electrical: ro.electrical, fixtures: ro.fixtures });
 		},
 		prup: function(tar, prop) {
 			var _ = vu.build.elect._, toz = tar.opts;
-			_.eitem(toz.kind, toz.index)[prop] = toz[prop];
+			_.item(toz)[prop] = toz[prop];
 			_.up();
 		},
 		opts: function(sub) {
@@ -24,6 +24,14 @@ vu.build.elect = {
 		},
 		eitem: function(kind, index) {
 			return vu.build.elect._.aopts(kind).parts[index];
+		},
+		fopts: function(sub) {
+			var opts = vu.build.elect._.opts("fixtures");
+			return sub ? opts[sub] : opts;
+		},
+		item: function(toz) { // electrical.appliances{} or fixtures{} part, per toz.fixture
+			var _ = vu.build.elect._;
+			return toz.fixture ? _.fopts(toz.kind).parts[toz.index] : _.eitem(toz.kind, toz.index);
 		},
 		circ: function(circs, canRemove) {
 			var zc = zero.core, vb = vu.build, _ = vb.elect._, saveUp = function() {
@@ -61,7 +69,7 @@ vu.build.elect = {
 			cont = [
 				CT.dom.br(),
 				vbc.name(app),
-				vbc.circuit(app, function(circ) {
+				!aoz.fixture && vbc.circuit(app, function(circ) { // fixtures are unpowered
 					saveUp("circuit");
 					app.plug(circ);
 				}),
@@ -100,7 +108,7 @@ vu.build.elect = {
 				], "topbordered margined padded"));
 			} else if (k == "panel")
 				cont.push(lec.controls.panel(app, saveUp));
-			else {
+			else if (k != "carpentry") { // (carpentry variety is fixed - it's what kind of furniture)
 				cont.push(vbc.vtemplate(app, () => saveUp("variety", app.rebuild)));
 				// TODO: elevator targets[]; gate width/height/door{}; computer programs{}?
 				if (isgate)
@@ -110,26 +118,33 @@ vu.build.elect = {
 			}
 			return cont;
 		},
-		doadd: function(cat, opts) {
+		nkey: function(cat, fixture) {
+			return (fixture ? "fixture:" : "") + cat;
+		},
+		doadd: function(cat, opts, fixture) {
 			var _ = vu.build.elect._, r = zero.core.current.room,
-				athing = r.addElec(cat, opts), cont = _.nodes[cat];
+				athing = r[fixture ? "addFix" : "addElec"](cat, opts),
+				cont = _.nodes[_.nkey(cat, fixture)];
 			athing.onReady(() => CT.dom.addContent(cont, _.app(athing)));
-			r.elecBase(cat).parts.push(opts || {});
+			r[fixture ? "fixBase" : "elecBase"](cat).parts.push(opts || {});
 			_.up();
 		},
-		adder: function(cat) {
+		adder: function(cat, fixture) {
 			var vb = vu.build, _ = vb.elect._, toa = CT.module("templates.one.appliance");
+			if (cat == "carpentry") // fixture carpentry - pick the kind of furniture
+				return vu.core.options.prompt("variety", Object.keys(zero.base.carpentry),
+					sel => _.doadd(cat, { variety: sel }, fixture));
 			if (!toa[cat]) // panel or bulb
-				return _.doadd(cat);
+				return _.doadd(cat, null, fixture);
 			vu.core.options.prompt("variety", Object.keys(toa[cat]),
-				sel => _.doadd(cat, { variety: sel }));
+				sel => _.doadd(cat, { variety: sel }, fixture));
 		},
-		apps: function(cat) {
+		apps: function(cat, fixture) { // fixture: list (and add to) fixtures{} instead
 			var _ = vu.build.elect._, r = zero.core.current.room,
-				anames = Object.keys(r[cat] || {}),
-				cont = _.nodes[cat] = CT.dom.div(anames.map(a => _.app(r[a])));
+				anames = Object.keys(r[cat] || {}).filter(a => !r[a].opts.fixture == !fixture),
+				cont = _.nodes[_.nkey(cat, fixture)] = CT.dom.div(anames.map(a => _.app(r[a])));
 			return CT.dom.div([
-				CT.dom.button("add", () => _.adder(cat), "right"),
+				CT.dom.button("add", () => _.adder(cat, fixture), "right"),
 				cat,
 				cont
 			], "topbordered pv10");
@@ -211,12 +226,23 @@ vu.build.elect = {
 		var vb = vu.build, lec = vb.elect, avz = zero.core.Appliance.varieties,
 			sel = vb.core.getSel().appliances = CT.dom.div();
 		sel.update = function() {
-			CT.dom.setContent(sel, avz.map(lec._.apps));
+			CT.dom.setContent(sel, avz.map(cat => lec._.apps(cat))); // (not map(apps) - its index arg would land in apps()'s fixture param)
 		};
 		return CT.dom.div([
 			"appliances",
 			sel
 		], "topbordered pv10");
+	},
+	fixtures: function() { // unpowered built-ins (sinks, toilets, doors, carpentry) - environment.fixtures{}
+		var vb = vu.build, lec = vb.elect, fxz = zero.core.Room.prototype._fixtures,
+			sel = CT.dom.div(), selz = vb.core.getSel();
+		selz.fixtures = sel;
+		sel.update = function() {
+			CT.dom.setContent(sel, [
+				"Fixtures",
+				fxz.map(f => lec._.apps(f, true))
+			]);
+		};
 	},
 	electrical: function() {
 		var vb = vu.build, lec = vb.elect, sel = CT.dom.div([
