@@ -40,6 +40,7 @@
             "one.basement",
             "one.backhalls",
             "one.apartment",
+            "one.studio",
             "one.techno",
             "one.walls",
             "one.gates",
