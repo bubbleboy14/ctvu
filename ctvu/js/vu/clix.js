@@ -147,7 +147,7 @@ vu.clix = {
 		else if (thing.opts.kind == "carpentry") {
 			thing.opts.items.length && other.push(thing.perusebutt());
 			thing.openable() && other.push(thing.openbutt());
-			other.push(CT.dom.button("sit", () => zcc.person.sit(thing)));
+			thing.opts.sittable === false || other.push(CT.dom.button("sit", () => zcc.person.sit(thing)));
 		} else if (thing.opts.kind == "portal")
 			other.push(vc.epobutt(thing));
 		else if (thing.opts.name == "bed") { // meh
