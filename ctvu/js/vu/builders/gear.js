@@ -27,7 +27,7 @@ vu.builders.Gear = CT.Class({
 			vu.media.prompt.thing(function(fullp) {
 				modpart[part] && per.ungear(modpart[part]);
 				modpart[part] = fullp.key;
-				per.gear(per.opts.gear);
+				per.gear(per.opts.gear); // (just the new part - the rest are on already: see Body.gear())
 				peritem("gear", per.opts.gear);
 				up();
 			}, (gtype == "held") ? "held" : ("worn_" + part),
@@ -96,9 +96,12 @@ vu.builders.Gear = CT.Class({
 									modpart[part] = null;
 									peritem("gear", per.opts.gear);
 									up();
-								} else
-									((eopt == "swap") ? set :
-										adjust)(per.body.gearmap[modpart[part]]);
+								} else {
+									var live = per.body.gearmap[modpart[part]];
+									if (!live) // (still loading - swap would make a new part, orphaning this one)
+										return alert("still loading - try again in a moment");
+									((eopt == "swap") ? set : adjust)(live);
+								}
 							}
 						});
 					}));
