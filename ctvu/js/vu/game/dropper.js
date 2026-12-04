@@ -12,12 +12,11 @@ vu.game.dropper = {
 			zc.audio.ux("confetti");
 			sp.confettize(item.position());
 		},
-		filt: function(iname) {
-			var zc = zero.core, ph = zc.current.person.opts.gear.held;
-			if (ph) {
-				if (ph.left && zc.Thing.get(ph.left).name == iname)
-					return false;
-				if (ph.right && zc.Thing.get(ph.right).name == iname)
+		filt: function(iname) { // (not held - a held key's thing may still be loading)
+			var zc = zero.core, ph = zc.current.person.opts.gear.held, side, held;
+			for (side of ["left", "right"]) {
+				held = ph && ph[side] && zc.Thing.get(ph[side]);
+				if (held && held.name == iname)
 					return false;
 			}
 			return !(iname in vu.game.dropper._.drops);
