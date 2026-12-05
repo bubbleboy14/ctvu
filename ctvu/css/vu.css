@@ -375,6 +375,7 @@ img.right.h30p.up5 {
 .gmenu.minimap .frame .ramp,
 .gmenu.minimap .frame .obstacle,
 .gmenu.minimap .frame .object,
+.gmenu.minimap .frame .fixture,
 .gmenu.minimap .frame .people,
 .gmenu.minimap .frame .person,
 .gmenu.minimap .frame .monster {
@@ -397,6 +398,10 @@ img.right.h30p.up5 {
 .gmenu.minimap .frame .object {
 	border: 1px solid black;
 	background: yellow;
+}
+.gmenu.minimap .frame .fixture {
+	border: 1px solid black;
+	background: tan;
 }
 .gmenu.minimap .frame .portal {
 	border: 1px solid black;

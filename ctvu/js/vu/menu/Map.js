@@ -120,6 +120,13 @@ vu.menu.Map = CT.Class({
 			for (o in r[k])
 				this.place(r[k][o], k);
 		r.objects.forEach(o => o.onReady(() => this.place(o, "object")));
+		// and the rest of what you bump into (see Room._bumpers): fixtures (sinks, carpentry, gates),
+		// floor-standing appliances (washer, fridge...), boulders, etc - as built (eg a gate, closed)
+		const fix = t => t.onReady(() => this.place(t, "fixture"));
+		for (k of r._bumpers)
+			if (!_.structurals.includes(k))
+				for (o in r[k])
+					fix(r[k][o]);
 		Object.values(zcc.people).forEach(this.person);
 		if (!this.ticking) {
 			this.ticking = true;
