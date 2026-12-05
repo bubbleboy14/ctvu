@@ -129,6 +129,8 @@ vu.clix = {
 			thing[kind], null, null, null, null, globo));
 	},
 	register: function(thing) {
+		if (thing.pieces) // an ensemble (see zero.core.Shelving) - its pieces, each like any carpentry
+			return thing.pieces.forEach(vu.clix.register);
 		var zc = zero.core, vc = vu.clix, _ = vc._, other = [
 			"SHIFT + click to approach"
 		], zcc = zc.current, cam = zc.camera,

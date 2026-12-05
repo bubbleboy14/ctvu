@@ -217,7 +217,7 @@ vu.build.furn = {
 			data: Object.keys(zero.base.carpentry),
 			cb: function(carp) {
 				vu.build.furn.part(null, "carp", cb, {
-					thing: "Shelf",
+					thing: zero.core.Shelf.thing(carp), // (Shelving for an ensemble)
 					kind: "carpentry",
 					variety: carp,
 					name: carp + Math.floor(Math.random() * 1000)
@@ -256,9 +256,8 @@ vu.build.furn = {
 	carpentry: function(carp) {
 		var vb = vu.build, vbc = vb.core, bf = vb.furn;
 		return bf.furnishing(carp).concat([
-			vbc.txupper(carp),
-			bf.carpbooks(carp)
-		]);
+			vbc.txupper(carp)
+		], carp.pieces ? [] : [bf.carpbooks(carp)]); // (an ensemble's items are its pieces' - see zero.core.Shelving)
 	},
 	speaker: function(sp) {
 		var bf = vu.build.furn;
