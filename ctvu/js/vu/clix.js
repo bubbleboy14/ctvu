@@ -148,6 +148,7 @@ vu.clix = {
 			thing.opts.items.length && other.push(thing.perusebutt());
 			thing.openable() && other.push(thing.openbutt());
 			thing.opts.sittable === false || other.push(CT.dom.button("sit", () => zcc.person.sit(thing)));
+			thing.opts.lieable && other.push(CT.dom.button("lie", () => zcc.person.lie(thing))); // eg a cot
 		} else if (thing.opts.kind == "portal")
 			other.push(vc.epobutt(thing));
 		else if (thing.opts.name == "bed") { // meh
