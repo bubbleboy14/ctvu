@@ -266,6 +266,7 @@ vu.game.Boss.Orb = CT.Class({
 		},
 		acid: function() {
 			zero.core.current.sploder.shart(this, true);
+			vu.game.Boss.Orb.acidcloak(this.target);
 		}
 	},
 	tick: function(dts) {
@@ -336,4 +337,52 @@ vu.game.Boss.Orb.varieties = {
 			color: "#00ff00"
 		}
 	}
+};
+
+// drop an acid cloak (zero.base.clothes.neck.acidcloak - it clings: pinned on your head) on
+// person: it burns (1 hp a second - see Player.damage()) till you shake it loose - every second,
+// how far you moved, turned and rose or fell fills a shake meter (running ~1.5s, spinning ~2s,
+// walking ~5s) - and then it lets go (ammo.unpin()) and slides off (its cloth's center this far
+// from the neck: shaken) - or till it dissolves (after cloakLife seconds). another acid hit while
+// cloaked: it burns longer, and you start shaking over
+vu.game.Boss.Orb.cloakLife = 20;
+vu.game.Boss.Orb.shaken = 50;
+vu.game.Boss.Orb.shakeOff = 25; // the meter's full: moved / 10 + turned (radians) * 3 + rose/fell / 5
+vu.game.Boss.Orb.acidcloak = function(person) {
+	const zcc = zero.core.current, bod = person.body, key = "procedural.worn_neck.acidcloak",
+		orb = vu.game.Boss.Orb, pos = new THREE.Vector3(), yaw = () => bod.springs.orientation.value;
+	if (bod._acid) { // (already burning: longer - and shake it all over again)
+		bod._acid.left = orb.cloakLife;
+		return bod._acid.shake = 0;
+	}
+	bod.gear({ acid: key });
+	const acid = bod._acid = { left: orb.cloakLife, shake: 0, last: bod.position(null, true).clone(), yaw: yaw() },
+		off = function(phrases) {
+			clearInterval(acid.interval);
+			delete bod._acid;
+			bod.ungear(key);
+			phrases && person.isYou() && person.sayone(phrases);
+		};
+	acid.interval = setInterval(function() {
+		const g = bod.gearmap[key], cloth = g && g.isReady() && g.cloak,
+			bs = cloth && cloth.softBody && cloth.thring.geometry.boundingSphere, // (from its nodes - see ammo.bound())
+			p = bod.position(null, true), dy = Math.abs(p.y - acid.last.y);
+		if (person.removed || bod.removed)
+			return off();
+		acid.shake += Math.hypot(p.x - acid.last.x, p.z - acid.last.z) / 10
+			+ Math.abs(yaw() - acid.yaw) * 3 + dy / 5;
+		acid.last.copy(p);
+		acid.yaw = yaw();
+		if (!bs) return; // (still loading / settling)
+		if (!acid.loose && acid.shake > orb.shakeOff) {
+			acid.loose = true;
+			zero.core.ammo.unpin(cloth);
+			person.isYou() && person.sayone(["it's coming loose!", "almost...", "get off me!"]);
+		}
+		if (acid.loose && bs.center.distanceTo(g.placer.getWorldPosition(pos)) > orb.shaken)
+			return off(["got it off!", "phew!", "shook it off!"]);
+		if (--acid.left < 0)
+			return off(["it dissolved!", "finally..."]);
+		person.isYou() && zcc.player && zcc.player.damage(1);
+	}, 1000);
 };
