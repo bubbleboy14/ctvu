@@ -263,6 +263,7 @@ vu.game.Boss.Orb = CT.Class({
 		ice: function() {
 			zero.core.current.sploder.shart(this, true);
 			this.target.setAura("cold", 10000);
+			zero.core.current.player && zero.core.current.player.freeze(); // (slowed, winded - see Player.freeze())
 		},
 		acid: function() {
 			zero.core.current.sploder.shart(this, true);

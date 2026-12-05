@@ -82,6 +82,19 @@ vu.game.Player = CT.Class({
 		vu.live.meta();
 		this.menus.score();
 	},
+	// frozen (eg a boss's ice orb): winded (no breath - so you pant) and slowed to a fraction of
+	// your speed for a few seconds. another freeze while frozen: longer, not slower
+	freeze: function(seconds, slow) {
+		const p = this.person, e = p.energy;
+		this.score("breath", 0, true, true);
+		e.setScale("k", "frozen", slow || 0.3);
+		clearTimeout(this._thaw);
+		this._thaw = setTimeout(() => {
+			e.setScale("k", "frozen", null);
+			p.isYou() && p.sayone(["thawed out!", "i can feel my toes again", "warmer now"]);
+		}, (seconds || 6) * 1000);
+		vu.color.splash("blue");
+	},
 	die: function() {
 		this.log("YOU DIE!");
 		this.person.dance("fall");
