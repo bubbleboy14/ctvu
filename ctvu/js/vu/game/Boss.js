@@ -249,6 +249,12 @@ vu.game.Boss = CT.Class({
 // TODO: move this stuff somewhere else???
 vu.game.Boss.Orb = CT.Class({
 	CLASSNAME: "vu.game.Boss.Orb",
+	// what the thrower says when its orb hits (see tick()) - one of its variety's
+	quips: {
+		fire: ["you're on fire!", "too hot to handle?", "feeling the burn yet?"],
+		ice: ["ice to meet you!", "chill out!", "freeze! don't move!"],
+		acid: ["that's gotta sting!", "eat away at that!", "how's that for a solution?"]
+	},
 	hitters: {
 		fire: function() {
 			zero.core.current.sploder.splode(this.position(), "flameburst");
@@ -273,6 +279,7 @@ vu.game.Boss.Orb = CT.Class({
 			hit = this.hitter(this);
 			if (hit) {
 				this.hitters[oz.variety]();
+				this.quips[oz.variety] && this.person.sayone(this.quips[oz.variety]);
 				this.target.sfx(hit);
 				this.flying = false;
 			}
