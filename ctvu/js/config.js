@@ -51,7 +51,7 @@
             "one.kidroom"
         ],
         "avatars": ["one.body.sassy", "one.body.kid"],
-        "tlchans": ["surf"]
+        "tlchans": ["tunes", "ww"]
     },
     "volumes": {
         "fx": 0.8,

@@ -193,6 +193,30 @@ vu.build.furn = {
 			}
 		});
 	},
+	// a tape (see zero.core.Tape) - its title, label color, and what it plays (anything a
+	// computer's video program can: see zero.core.util.vidProg())
+	tapesel: function(cb) {
+		CT.modal.prompt({
+			prompt: "what's the tape called?",
+			cb: function(name) {
+				CT.modal.choice({
+					prompt: "what color's its label?",
+					data: zero.core.util.colors,
+					cb: function(label) {
+						zero.core.util.vidProg(function(video) {
+							cb({
+								thing: "Tape",
+								kind: "tape",
+								name: name,
+								label: label,
+								video: video
+							});
+						}, true);
+					}
+				});
+			}
+		});
+	},
 	booktions: function(cb) {
 		var bf = vu.build.furn;
 		bf.booksel(opts => bf.part(null, "book", cb, opts));
@@ -242,14 +266,19 @@ vu.build.furn = {
 			return bn;
 		}, n = CT.dom.div(carp.opts.items.map(booker));
 		return CT.dom.div([
-			CT.dom.button("add book", function() {
-				vu.build.furn.booksel(function(book) {
-					n.appendChild(booker(book));
-					carp.placeItem(book);
+			CT.dom.button("add", function() { // a book or a tape (see tapesel())
+				var adder = function(item) {
+					n.appendChild(booker(item));
+					carp.placeItem(item);
 					upit();
+				};
+				CT.modal.choice({
+					prompt: "add a book or a tape?",
+					data: ["book", "tape"],
+					cb: kind => vu.build.furn[kind == "book" ? "booksel" : "tapesel"](adder)
 				});
 			}, "right"),
-			CT.dom.link("Books", carp.closeup),
+			CT.dom.link("Books & Tapes", carp.closeup),
 			n
 		], "topbordered padded margined");
 	},
