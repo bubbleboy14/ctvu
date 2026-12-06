@@ -256,6 +256,9 @@ vu.build.furn = {
 	carpentry: function(carp) {
 		var vb = vu.build, vbc = vb.core, bf = vb.furn;
 		return bf.furnishing(carp).concat([
+			CT.dom.div(vbc.styler(carp, style => vu.storage.setOpts(carp.opts.key, {
+				style: style || null // (null: none - see templates.one.carpentry)
+			})), "topbordered padded margined"),
 			vbc.txupper(carp)
 		], carp.pieces ? [] : [bf.carpbooks(carp)]); // (an ensemble's items are its pieces' - see zero.core.Shelving)
 	},

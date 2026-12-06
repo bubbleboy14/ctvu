@@ -329,6 +329,26 @@ vu.build.core = {
 		return vu.build.core.seller(app.opts, "screenSaver",
 			() => Object.keys(templates.one.vstrip), cb);
 	},
+	// a carpentry look (see templates.one.carpentry, zero.core.Shelf.style()) - restyles it
+	// (Shelf/Shelving.restyle()), then cb(style) (to save it - undefined for none)
+	styler: function(carp, cb) {
+		var oz = carp.opts, swapper = CT.dom.link(oz.style || "(none)", function() {
+			var sz = zero.core.Shelf.styles[oz.variety];
+			if (!sz)
+				return alert("no styles for " + oz.variety + " (yet) - see templates.one.carpentry");
+			vu.core.options.prompt("style", ["(none)"].concat(Object.keys(sz)), function(sel) {
+				var style = (sel == "(none)") ? undefined : sel;
+				CT.dom.setContent(swapper, sel);
+				carp.restyle(style);
+				cb(style);
+			});
+		});
+		return [
+			CT.dom.span("style:"),
+			CT.dom.pad(),
+			swapper
+		];
+	},
 	vtemplate: function(app, cb) {
 		var aoz = app.opts;
 		return vu.build.core.seller(aoz, "variety",

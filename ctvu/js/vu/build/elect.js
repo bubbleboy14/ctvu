@@ -108,6 +108,8 @@ vu.build.elect = {
 				], "topbordered margined padded"));
 			} else if (k == "panel")
 				cont.push(lec.controls.panel(app, saveUp));
+			else if (k == "carpentry") // a look (its variety's the kind of furniture)
+				cont.push(vbc.styler(app, () => saveUp("style")));
 			else if (CT.module("templates.one.appliance")[k]) { // has varieties (not eg carpentry - whose variety is what kind of furniture - or mirror)
 				cont.push(vbc.vtemplate(app, () => saveUp("variety", app.rebuild)));
 				// TODO: elevator targets[]; gate width/height/door{}; computer programs{}?
@@ -131,7 +133,7 @@ vu.build.elect = {
 		},
 		adder: function(cat, fixture) {
 			var vb = vu.build, _ = vb.elect._, toa = CT.module("templates.one.appliance");
-			if (cat == "carpentry") // fixture carpentry - pick the kind of furniture
+			if (cat == "carpentry") // fixture carpentry - pick the kind of furniture (then its look - see the style control)
 				return vu.core.options.prompt("variety", Object.keys(zero.base.carpentry),
 					sel => _.doadd(cat, { variety: sel }, fixture));
 			if (!toa[cat]) // panel or bulb
