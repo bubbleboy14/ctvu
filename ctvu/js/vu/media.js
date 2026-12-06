@@ -50,7 +50,7 @@ vu.media = {
 			}),
 			image: [
 				"bg7.jpg", "bgBITZs4a.jpg", "bg_yan3.jpg", "bluecloth.jpg", "bluefab.jpg",
-				"bod.jpg", "bunny_ears.jpg", "bunny_teeth.jpg", "carpet.jpg", "chainlink1.png",
+				"bod.jpg", "bunny_ears.jpg", "bunny_teeth.jpg", "carpet.jpg", "cement.jpg", "chainlink1.png",
 				"chainlink2.png", "chainlink3.png", "chainlink4.png", "chainlink5.png",
 				"chainlink6.png", "cloth.jpg", "dirt.png", "edoor.png", "eye_brown_basic.jpg",
 				"feathers.jpg", "graph_paper.jpg", "grid.png", "hair.png",
