@@ -190,6 +190,14 @@ iframe {
 	padding-bottom: 2px;
 }
 
+.gmenu.ran_drop button.teleport,
+.gmenu.run_home button.teleport { /* (under the house icon, its width) */
+	display: block;
+	width: 64px;
+	padding: 2px 0;
+	font-size: 11px;
+}
+
 .gmenu.ran_drop img:hover,
 .gmenu.run_home img:hover,
 img.right.h30p.up5 {

@@ -50,6 +50,19 @@ vu.portal = {
 	rand: function() {
 		vu.portal.port(CT.data.choice(vu.storage.get("rooms")).key);
 	},
+	// pick one of your zones (any but this one) and warp there - eg the play page's teleport button
+	teleport: function() {
+		var rkey = zero.core.current.room.opts.key,
+			rooms = (vu.storage.get("rooms") || []).filter(r => r.key != rkey);
+		if (!rooms.length)
+			return alert("you don't have any other zones to teleport to!");
+		CT.modal.choice({
+			prompt: "where to?",
+			data: rooms,
+			noClose: false,
+			cb: room => vu.portal.port(room.key)
+		});
+	},
 	options: function() {
 		var zcc = zero.core.current, scene = zcc.scene;
 		return scene && scene.mystate("portals") || {};

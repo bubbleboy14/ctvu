@@ -116,9 +116,15 @@ vu.builders.play = {
 			selz.minimap = CT.dom.div();
 			selz.audio = vu.party.audio(_.audup);
 			selz.lights = vu.party.lights(_.lightup);
-			selz.run_home = CT.dom.img("/img/vu/home.png",
-				null, () => vu.portal.port());
-			selz.ran_drop = CT.dom.img("/img/vu/home.png", null, vu.portal.rand);
+			// (each with a teleport button under the house - pick a zone, warp there: see vu.portal.teleport())
+			selz.run_home = CT.dom.div([
+				CT.dom.img("/img/vu/home.png", null, () => vu.portal.port()),
+				CT.dom.button("teleport", vu.portal.teleport, "teleport")
+			]);
+			selz.ran_drop = CT.dom.div([
+				CT.dom.img("/img/vu/home.png", null, vu.portal.rand),
+				CT.dom.button("teleport", vu.portal.teleport, "teleport")
+			]);
 			selz.chat = vu.multi.chatterbox();
 			selz.info = CT.dom.div();
 			selz.auto = CT.dom.div();
