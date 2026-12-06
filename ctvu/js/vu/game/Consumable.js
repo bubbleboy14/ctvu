@@ -69,43 +69,25 @@ vu.game.Consumable.consumables = {
 			}]
 		}]
 	},
-	"ice cream": {
-		boost: {
-			breath: 5
-		},
-		coneGeometry: 10,
-		rotation: [0, 0, P],
-		material: {
-			color: "#cda26f"
-		},
-		parts: [{
-			sphereGeometry: 9,
-			position: [0, -10, 0],
-			material: {
-				color: "#e77da3"
-			}
-		}]
-	},
-	burger: {
-		boost: {
-			hp: 5,
-			breath: 5
-		},
-		sphereGeometry: 10,
-		scale: [1.1, 0.7, 1.1],
-		material: {
-			color: "#fcb54d"
-		},
-		parts: [{
-			sphereGeometry: 10,
-			scale: [1.1, 0.7, 1.1],
-			material: {
-				color: "#450101"
-			}
-		}]
-	},
 	spring: {
 		bounce: true,
 		tubeGeometry: ["spring"]
 	}
 };
+
+// ... and every food (zero.base.food - their shapes), with what they do (a food without an
+// entry here just gives a little hp)
+vu.game.Consumable.boosts = {
+	"ice cream": { breath: 5 },
+	burger: { hp: 5, breath: 5 },
+	pizza: { hp: 4, breath: 3 },
+	apple: { hp: 3 },
+	donut: { breath: 4 },
+	soda: { breath: 6 },
+	"hot dog": { hp: 4, breath: 2 }
+};
+zero.base.food.names().forEach(function(name) {
+	vu.game.Consumable.consumables[name] = CT.merge({
+		boost: vu.game.Consumable.boosts[name] || { hp: 2 }
+	}, zero.base.food.get(name));
+});

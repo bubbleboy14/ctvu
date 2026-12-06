@@ -170,6 +170,9 @@ vu.clix = {
 			other.push(vc.ridebutt(thing));
 		else {
 			var messer, messers = ["open", "use"], ispan = thing.opts.kind == "panel";
+			// a container (a fridge, microwave, oven): see what's in it, take something (see
+			// zero.core.Appliance.lookInside())
+			thing.isContainer && thing.isContainer() && other.push(thing.lookbutt());
 			for (messer of messers)
 				if (thing[messer])
 					other.push(vc.touchbutt(thing, messer));

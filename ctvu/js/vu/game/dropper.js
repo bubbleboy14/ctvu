@@ -98,12 +98,38 @@ vu.game.dropper = {
 			position: [position.x, position.y, position.z]
 		}, true, _.drop);
 	},
+	// treasure: "consumable" (a random one), a consumable's name (eg "burger"), or a held item's
 	treasure: function(position, treasure) {
 		var d = vu.game.dropper;
 		if (treasure == "consumable")
 			d.drop(position, treasure);
+		else if (vu.game.Consumable.consumables[treasure])
+			d.drop(position, "consumable", null, treasure);
 		else
 			d.drop(position, "held", null, treasure);
+	},
+	// a treasure (see treasure()) inside a container (a fridge, microwave, oven - see
+	// zero.core.Appliance.stowPosition()) - no drop, no confetti: it's just in there, to get
+	stash: function(app, treasure) {
+		var d = vu.game.dropper, _ = d._, kind = "consumable", name, pos;
+		if (treasure && treasure != "consumable") {
+			name = treasure;
+			if (!vu.game.Consumable.consumables[treasure])
+				kind = "held";
+			if (name in _.drops)
+				return d.log("aborting stash - " + name + " is already out");
+		} else
+			name = CT.data.choice(_.names(kind));
+		if (!name)
+			return d.log("aborting stash - no undropped items");
+		d.log("stashing " + name + " in " + app.name);
+		pos = app.stowPosition();
+		d.itemize({
+			name: name,
+			kind: kind,
+			description: CT.data.choice(_.droptex),
+			position: [pos.x, pos.y, pos.z]
+		}, true);
 	}
 };
 

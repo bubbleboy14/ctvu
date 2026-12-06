@@ -268,12 +268,15 @@ vu.builders.scene = {
 					cb: desc => upit("description", desc.trim())
 				})
 			];
-			if (prop.opts.variety == "chest") {
+			// a chest, or a container (a fridge, microwave, oven - see zero.core.Appliance.stow()):
+			// its treasure - a random consumable, a particular one (eg "burger"), or a held item
+			if (prop.opts.variety == "chest" || (prop.isContainer && prop.isContainer())) {
 				pobj.treasure = pobj.treasure || "consumable";
 				treasure = CT.dom.link(pobj.treasure, function() {
 					CT.modal.choice({
-						prompt: "please select the treasure for this chest",
-						data: ["consumable"].concat(vu.core.options.names("held")),
+						prompt: "please select the treasure for this " + (prop.opts.variety == "chest" ? "chest" : prop.opts.kind),
+						data: ["consumable"].concat(Object.keys(vu.game.Consumable.consumables),
+							vu.core.options.names("held")),
 						cb: function(item) {
 							upit("treasure", item);
 							CT.dom.setContent(treasure, item);
@@ -301,7 +304,11 @@ vu.builders.scene = {
 					var pnames = pvalz.map(p => p.name),
 						data = zcc.room.objects.filter(function(p) {
 							return _.proppers.includes(p.opts.kind) && !pnames.includes(p.name);
-						});
+						}), containers = []; // (and appliances things go in - see zero.core.Appliance.containers)
+					zcc.room.perKinds(zero.core.Appliance.containers, function(app) {
+						pnames.includes(app.name) || containers.push(app);
+					});
+					data = data.concat(containers);
 					data.length ? CT.modal.choice({
 						prompt: "please select a prop",
 						data: data,

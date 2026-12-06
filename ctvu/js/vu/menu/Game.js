@@ -253,6 +253,29 @@ vu.menu.Game = CT.Class({
 			item.openbutt(() => vu.game.dropper.treasure(pos, popts.treasure), true, iopts)
 		], item);
 	},
+	// a container (a fridge, microwave, oven) - like a chest: open it (if it's not locked), and its
+	// treasure's inside (the first time: see vu.game.dropper.stash()), to get
+	container: function(app) {
+		var zcc = zero.core.current, iopts = zcc.scene.opts.props[app.name], popts = CT.merge(iopts, {
+			description: CT.data.choice(["what's in there?", "anything good in here?", "hungry?"]),
+			treasure: "consumable"
+		});
+		this.info(app.name, [
+			popts.description,
+			CT.dom.button("open", function() {
+				var per = zcc.person;
+				per.touch(app, function() {
+					if (iopts && iopts.locked)
+						return per.sayone(["it's locked", "locked tight", "i need a key"]);
+					app.open(function() {
+						if (app._stashed) return;
+						app._stashed = true;
+						vu.game.dropper.stash(app, popts.treasure);
+					});
+				});
+			}, "w1 mv5")
+		], app);
+	},
 	item: function(item) {
 		this.info(item.name, [
 			item.opts.description,

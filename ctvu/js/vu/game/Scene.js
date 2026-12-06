@@ -89,8 +89,11 @@ vu.game.Scene = CT.Class({
 			if (tsa[pers] && tsa[pers].vibe)
 				zcc.people[pers].vibe.update(tsa[pers].vibe);
 		}
-		for (prop in this.opts.props)
-			rc(zcc.room[prop], men.prop);
+		for (prop in this.opts.props) {
+			if (!zcc.room[prop]) continue;
+			// (a container - a fridge, microwave, oven: open it, find its treasure - see menus.container())
+			rc(zcc.room[prop], (zcc.room[prop].isContainer && zcc.room[prop].isContainer()) ? men.container : men.prop);
+		}
 		for (portal in portals)
 			rc(zcc.room[portal], men.portal);
 		for (item in items)
@@ -152,7 +155,7 @@ vu.game.Scene = CT.Class({
 			port = ports[tar.name];
 			if (port && port.locked)
 				return doit(port);
-		} else if (tar.ischest) {
+		} else if (tar.ischest || (tar.isContainer && tar.isContainer())) { // (a chest, or a container: eg a padlocked fridge)
 			chest = this.opts.props[tar.name];
 			if (chest && chest.locked)
 				return doit(chest);
