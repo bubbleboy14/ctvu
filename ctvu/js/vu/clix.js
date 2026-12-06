@@ -85,6 +85,7 @@ vu.clix = {
 		room.perUsable(tog => tog.onReady(() => vc.register(tog)));
 		room.perPanel(tog => tog.onReady(() => vc.register(tog)));
 		room.perKind("carpentry", c => c.opts.fixture && c.onReady(() => vc.register(c))); // (others are objects)
+		room.onplace = vc.register; // (a carryable, set down somewhere - see zero.core.Room.placePiece())
 	},
 	auto: function(p) {
 		vu.help.triggerize(p.brain, vu.clix.opts.auto, vu.squad.emit);
@@ -148,6 +149,8 @@ vu.clix = {
 			other.push(thing.readbutt());
 		else if (thing.opts.kind == "carpentry") {
 			thing.opts.items.length && other.push(thing.perusebutt());
+			// (eg a chair: pick it up, set it down somewhere - BACKSPACE - see zero.core.Person.pickUp())
+			thing.opts.carryable && !thing.opts.ensemble && other.push(CT.dom.button("pick up", () => zcc.person.pickUp(thing)));
 			thing.openable() && other.push(thing.openbutt());
 			var stated = thing.otherStates().length; // eg a futon (see zero.base.carpentry)
 			if (stated) {
