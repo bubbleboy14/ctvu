@@ -151,6 +151,7 @@ vu.build.struct = {
 			}
 		}
 		if (variety == "clutter") {
+			cont.push(bs.clutterPreset(item, fopts, i));
 			cont.push(vu.core.ranger("size", v => sup("size", v),
 				10, 100, item.opts.size, 10));
 			cont.push(vu.core.ranger("mass", v => sup("mass", v),
@@ -162,7 +163,7 @@ vu.build.struct = {
 			cont.push(vu.core.ranger("cols", v => sup("cols", v),
 				1, 5, item.opts.cols, 1));
 			cont.push(vu.core.ranger("layers", v => sup("layers", v),
-				1, 5, item.opts.layers, 1));
+				0, 5, item.opts.layers, 1)); // (0: no basic shapes - eg trash, just junk)
 			cont.push(vu.build.core.ammogeo(item, function(gtype) {
 				fopts.geotype = gtype;
 				bs.strup(variety);
@@ -280,6 +281,27 @@ vu.build.struct = {
 	},
 	stala: function(fopts, i) {
 		return vu.build.struct.struct("stala", fopts, i);
+	},
+	// a clutter's preset (see zero.base.clutter - boxes, crates, rubble, trash): picking one clears
+	// the basics it sets (so they're the preset's - tweak them after), and rebuilds the pile
+	clutterPreset: function(item, fopts, i) {
+		var bs = vu.build.struct, presets = zero.base.clutter, basics = ["size", "mass", "rows",
+			"cols", "layers", "friction", "ransize", "geotype"];
+		return vu.build.core.seller(fopts, "variety", () => ["(none)"].concat(Object.keys(presets)), function(sel) {
+			var r = zero.core.current.room, keep = {};
+			if (sel == "(none)")
+				delete fopts.variety;
+			else
+				basics.forEach(k => (k in presets[sel]) && delete fopts[k]);
+			bs.strup("clutter");
+			// (rebuilt: its physics pieces aren't parts - refresh() wouldn't remake them. the
+			// room's struct-wide opts - see Room.buildStruct() - carried over)
+			["name", "kind", "thing", "texture", "stepper", "scuff", "material", "castShadow",
+				"receiveShadow"].forEach(k => (k in item.opts) && (keep[k] = item.opts[k]));
+			r.detach(item.name);
+			r.attach(CT.merge(fopts, keep));
+			setTimeout(vu.build.core.getSel().clutters.update, 500);
+		});
 	},
 	clutter: function(fopts, i) {
 		return vu.build.struct.struct("clutter", fopts, i);
