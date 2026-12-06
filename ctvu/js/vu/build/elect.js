@@ -109,7 +109,7 @@ vu.build.elect = {
 			} else if (k == "panel")
 				cont.push(lec.controls.panel(app, saveUp));
 			else if (k == "carpentry") // a look (its variety's the kind of furniture)
-				cont.push(vbc.styler(app, () => saveUp("style")));
+				cont.push(vbc.styler(app, () => saveUp("style")), vbc.styler(app, () => saveUp("wear"), "wear"));
 			else if (CT.module("templates.one.appliance")[k]) { // has varieties (not eg carpentry - whose variety is what kind of furniture - or mirror)
 				cont.push(vbc.vtemplate(app, () => saveUp("variety", app.rebuild)));
 				// TODO: elevator targets[]; gate width/height/door{}; computer programs{}?

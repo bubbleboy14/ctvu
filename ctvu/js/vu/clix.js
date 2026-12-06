@@ -149,8 +149,18 @@ vu.clix = {
 		else if (thing.opts.kind == "carpentry") {
 			thing.opts.items.length && other.push(thing.perusebutt());
 			thing.openable() && other.push(thing.openbutt());
-			thing.opts.sittable === false || other.push(CT.dom.button("sit", () => zcc.person.sit(thing)));
-			thing.opts.lieable && other.push(CT.dom.button("lie", () => zcc.person.lie(thing))); // eg a cot
+			var stated = thing.otherStates().length; // eg a futon (see zero.base.carpentry)
+			if (stated) {
+				var sbutt = CT.dom.button("make it a " + thing.otherStates()[0], function() {
+					zcc.person.body.reclining == thing && zcc.person.stand();
+					thing.restate(thing.otherStates()[0]);
+					sbutt.innerHTML = "make it a " + thing.otherStates()[0]; // ("make it a couch" <-> "... bed")
+				});
+				other.push(sbutt);
+			}
+			// (stated: both - Doer.recline() says if it can't, eg lying on a futon that's a couch)
+			(stated || thing.opts.sittable !== false) && other.push(CT.dom.button("sit", () => zcc.person.sit(thing)));
+			(stated || thing.opts.lieable) && other.push(CT.dom.button("lie", () => zcc.person.lie(thing))); // eg a cot
 		} else if (thing.opts.kind == "portal")
 			other.push(vc.epobutt(thing));
 		else if (thing.opts.name == "bed") { // meh
