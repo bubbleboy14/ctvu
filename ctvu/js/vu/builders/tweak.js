@@ -116,7 +116,7 @@ vu.builders.tweak = {
 							}, part);
 						})
 				]);
-			})));
+			}), part == "head" ? 5 : 3));
 		},
 		// a section that slides open and shut - click its title. open: it starts open. (open, it's
 		// no height limit - so what's in it can grow, eg a morph list's more/less: see moreLess() -
