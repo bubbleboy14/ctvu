@@ -101,11 +101,11 @@ vu.builders.tweak = {
 				}, m, bod);
 				zero.core.morphs.delta(bod, m);
 			});
-			CT.dom.setContent(_.selectors["morphs_" + part], bod.staticMorphs.map(function(sel) {
+			CT.dom.setContent(_.selectors["morphs_" + part], _.moreLess(bod.staticMorphs.map(function(sel) {
 				var upMo = function(val) {
 					bod.springs[sel].target = bod.opts.morphs[sel] = val / 100;
 				};
-				return [
+				return CT.dom.div([
 					sel,
 					CT.dom.range(upMo, 0, 100, 100 * (bod.opts.morphs[sel] || 0),
 						1, "w1", null, function(val) {
@@ -115,8 +115,50 @@ vu.builders.tweak = {
 								morphs: bod.opts.morphs
 							}, part);
 						})
-				];
-			}));
+				]);
+			})));
+		},
+		// a section that slides open and shut - click its title. open: it starts open. (open, it's
+		// no height limit - so what's in it can grow, eg a morph list's more/less: see moreLess() -
+		// just its height, from or to 0, while it slides)
+		slider: function(title, content, open, className) {
+			var body = CT.dom.div(content), slide = function(opening) {
+				body.style.maxHeight = body.scrollHeight + "px";
+				body.offsetHeight; // (reflow: the transition starts from there)
+				body.style.maxHeight = opening ? (body.scrollHeight + "px") : "0px";
+			};
+			body.style.overflow = "hidden";
+			body.style.transition = "max-height 0.4s ease";
+			body.style.maxHeight = open ? "none" : "0px";
+			body.addEventListener("transitionend", function() {
+				body._open && (body.style.maxHeight = "none");
+			});
+			body._open = !!open;
+			return CT.dom.div([
+				CT.dom.div(title, "centered pointer", null, {
+					onclick: function() {
+						body._open = !body._open;
+						slide(body._open);
+					}
+				}),
+				body
+			], className);
+		},
+		// rows (eg a morph list's sliders): the first few (show) always, the rest under a more/less
+		// toggle - sliding open (to their full height) and shut. (show: 3)
+		moreLess: function(rows, show) {
+			show = show || 3;
+			if (rows.length <= show)
+				return rows;
+			var rest = CT.dom.div(rows.slice(show)), toggle = CT.dom.link("more", function() {
+				var opening = toggle.innerHTML == "more";
+				rest.style.maxHeight = opening ? (rest.scrollHeight + "px") : "0px";
+				toggle.innerHTML = opening ? "less" : "more";
+			}, null, "right small");
+			rest.style.overflow = "hidden";
+			rest.style.maxHeight = "0px";
+			rest.style.transition = "max-height 0.4s ease";
+			return rows.slice(0, show).concat([rest, toggle, CT.dom.div(null, "clearnode")]);
 		},
 		setColor: function(target, color, prop) {
 			target.setColor(zero.core.util.hex2rgb(color));
@@ -226,6 +268,22 @@ vu.builders.tweak = {
 				"Rotation",
 				selz.rotation
 			], "padded bordered round mb5"),
+			_.slider("morphs", [ // (open - click "morphs" to slide it shut, or open again)
+				CT.dom.link("import/export", function() {
+					vu.core.impex(cur.person.head.opts.morphs, function(val) {
+						vu.builders.tweak.persist({ morphs: val }, "head");
+					});
+				}, null, "right"),
+				CT.dom.div("head", "backtilt yellow"),
+				selz.morphs_head,
+				CT.dom.link("import/export", function() {
+					vu.core.impex(cur.person.body.opts.morphs, function(val) {
+						vu.builders.tweak.persist({ morphs: val }, "body");
+					});
+				}, null, "right"),
+				CT.dom.div("body", "backtilt yellow"),
+				selz.morphs_body
+			], true, "padded bordered round mb5"),
 			CT.dom.div([
 				CT.dom.span("Base"),
 				CT.dom.pad(),
@@ -252,23 +310,6 @@ vu.builders.tweak = {
 				"Shininess",
 				selz.shininess
 			], "padded bordered round mb5"),
-			CT.dom.div([
-				CT.dom.div("morphs", "centered"),
-				CT.dom.link("import/export", function() {
-					vu.core.impex(cur.person.head.opts.morphs, function(val) {
-						vu.builders.tweak.persist({ morphs: val }, "head");
-					});
-				}, null, "right"),
-				CT.dom.div("head", "backtilt yellow"),
-				selz.morphs_head,
-				CT.dom.link("import/export", function() {
-					vu.core.impex(cur.person.body.opts.morphs, function(val) {
-						vu.builders.tweak.persist({ morphs: val }, "body");
-					});
-				}, null, "right"),
-				CT.dom.div("body", "backtilt yellow"),
-				selz.morphs_body,
-			], "padded bordered round")
 		];
 	}
 };
