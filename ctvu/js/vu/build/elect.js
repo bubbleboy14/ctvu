@@ -136,6 +136,12 @@ vu.build.elect = {
 			if (cat == "carpentry") // fixture carpentry - pick the kind of furniture (then its look - see the style control)
 				return vu.core.options.prompt("variety", Object.keys(zero.base.carpentry),
 					sel => _.doadd(cat, { variety: sel }, fixture));
+			if (cat == "planter") // a potted plant - pick the plant (see zero.core.Flora.Planter)
+				return vu.core.options.prompt("plant", ["houseplant", "flowerpot", "ficus"],
+					sel => _.doadd(cat, { plant: sel }, fixture));
+			if (cat == "aquarium") // a fish tank or a fishbowl (see zero.core.Fauna.Aquarium)
+				return vu.core.options.prompt("shape", ["tank", "bowl"],
+					sel => _.doadd(cat, (sel == "bowl") ? { shape: "bowl" } : null, fixture));
 			if (!toa[cat]) // panel or bulb
 				return _.doadd(cat, null, fixture);
 			vu.core.options.prompt("variety", Object.keys(toa[cat]),
