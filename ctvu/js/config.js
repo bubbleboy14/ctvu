@@ -50,6 +50,7 @@
             "one.scrolly",
             "one.kidroom"
         ],
+        "worlds": ["one.building"],
         "avatars": ["one.body.sassy", "one.body.kid"],
         "tlchans": ["tunes", "ww"]
     },

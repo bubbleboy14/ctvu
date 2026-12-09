@@ -399,6 +399,8 @@ vu.builders.zone = {
 				], [
 					CT.dom.link("swap", _.select),
 					CT.dom.pad(),
+					vu.build.world.link(), // (pre-stitched zones - see vu.build.world)
+					CT.dom.pad(),
 					_.sharer
 				]
 			], "left shiftall");
