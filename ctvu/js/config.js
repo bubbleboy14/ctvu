@@ -38,6 +38,7 @@
             "one.forest",
             "one.beneath",
             "one.basement",
+            "one.splitroom",
             "one.backhalls",
             "one.apartment",
             "one.studio",
