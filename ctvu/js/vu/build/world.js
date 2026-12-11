@@ -18,7 +18,15 @@ vu.build.world = {
 			return link.name + "." + end;
 		},
 		ends: function(world) { // each link's two ends, as doors: { tag, otag, zone, ozone, opts }
-			var _ = vu.build.world._, ez = [];
+			var _ = vu.build.world._, ez = [], names = {}, dname = function(zone, ozone) {
+				// door_<the other zone> - numbered from a zone's second door to the same zone on: eg
+				// door_backhalls, door_backhalls2 (links keep their order, so a door's name won't
+				// change as more links are added)
+				var n = "door_" + ozone;
+				names[zone] = names[zone] || {};
+				names[zone][n] = (names[zone][n] || 0) + 1;
+				return names[zone][n] > 1 ? n + names[zone][n] : n;
+			};
 			world.links.forEach(function(link) {
 				["a", "b"].forEach(function(end) {
 					var me = link[end], them = link[end == "a" ? "b" : "a"];
@@ -29,7 +37,7 @@ vu.build.world = {
 						ozone: them.zone,
 						opts: CT.merge({
 							kind: "portal",
-							name: "door_" + them.zone,
+							name: dname(me.zone, them.zone),
 							wall: me.wall,
 							position: me.position
 						}, me.opts, world.door)
