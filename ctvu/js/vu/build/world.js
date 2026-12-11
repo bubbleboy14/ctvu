@@ -5,12 +5,12 @@
 //   has this world's doors in it, else their first on that environment, else a new one
 // - doors: each link end is a flat portal furnishing, tagged (opts.world, opts.worldDoor) so a
 //   re-import finds it again: added if it's missing, synced if it differs from the template
-//   (wall, position, size, texture - its opts are reset to the template's) - the user's own
+//   (wall, position, size, texture, material - its opts are reset to the template's) - the user's own
 //   portals are left alone
 // - links: each end's outgoing Portal targets the other end (added, or retargeted)
 vu.build.world = {
 	_: {
-		synced: ["kind", "name", "wall", "position", "planeGeometry", "texture"], // (a door's opts that the template sets)
+		synced: ["kind", "name", "wall", "position", "planeGeometry", "texture", "material"], // (a door's opts that the template sets)
 		load: function(wkey) {
 			return CT.require("worlds." + wkey, true);
 		},
