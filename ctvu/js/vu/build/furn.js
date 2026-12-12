@@ -217,6 +217,21 @@ vu.build.furn = {
 			}
 		});
 	},
+	// a tool (see zero.core.Tool) - any held item (zero.base.items) with a rest pose
+	toolsel: function(cb) {
+		var iz = zero.base.items;
+		CT.modal.choice({
+			prompt: "which tool?",
+			data: Object.keys(iz).filter(k => iz[k].rest),
+			cb: function(tool) {
+				cb({
+					thing: "Tool",
+					kind: "tool",
+					name: tool
+				});
+			}
+		});
+	},
 	booktions: function(cb) {
 		var bf = vu.build.furn;
 		bf.booksel(opts => bf.part(null, "book", cb, opts));
@@ -266,19 +281,19 @@ vu.build.furn = {
 			return bn;
 		}, n = CT.dom.div(carp.opts.items.map(booker));
 		return CT.dom.div([
-			CT.dom.button("add", function() { // a book or a tape (see tapesel())
+			CT.dom.button("add", function() { // a book, a tape (see tapesel()), or a tool (see toolsel())
 				var adder = function(item) {
 					n.appendChild(booker(item));
 					carp.placeItem(item);
 					upit();
 				};
 				CT.modal.choice({
-					prompt: "add a book or a tape?",
-					data: ["book", "tape"],
-					cb: kind => vu.build.furn[kind == "book" ? "booksel" : "tapesel"](adder)
+					prompt: "add a book, a tape, or a tool?",
+					data: ["book", "tape", "tool"],
+					cb: kind => vu.build.furn[kind + "sel"](adder)
 				});
 			}, "right"),
-			CT.dom.link("Books & Tapes", carp.closeup),
+			CT.dom.link("Books, Tapes & Tools", carp.closeup),
 			n
 		], "topbordered padded margined");
 	},
