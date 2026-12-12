@@ -39,6 +39,7 @@
             "one.beneath",
             "one.basement",
             "one.splitroom",
+            "one.machineroom",
             "one.backhalls",
             "one.apartment",
             "one.studio",
