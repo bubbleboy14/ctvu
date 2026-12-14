@@ -78,6 +78,8 @@ vu.portal = {
 				hit = true;
 				if (!portal.isport)
 					return zc.click.trigger(portal);
+				if (portal.blocked()) // (eg boarded up - see zero.core.Boards)
+					return person.sayone(portal.block.blockedSay());
 				if (!_.filter(portal))
 					return person.sayone(["this door is locked", "it's locked", "i'm locked out"]);
 				CT.db.one(portal.opts.portals.outgoing.target,
