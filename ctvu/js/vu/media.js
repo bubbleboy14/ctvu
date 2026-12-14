@@ -53,7 +53,7 @@ vu.media = {
 				"bod.jpg", "bunny_ears.jpg", "bunny_teeth.jpg", "carpet.jpg", "cement.jpg", "chainlink1.png",
 				"chainlink2.png", "chainlink3.png", "chainlink4.png", "chainlink5.png",
 				"chainlink6.png", "cloth.jpg", "dirt.png", "edoor.png", "eye_brown_basic.jpg",
-				"feathers.jpg", "graph_paper.jpg", "grid.png", "hair.png",
+				"feathers.jpg", "graph_paper.jpg", "grate.png", "grid.png", "hair.png",
 				"hair_alphaGimp3_2SMALL.png", "hair_alphaGimp3a.png", "hairC5dHat.png",
 				"hairShrunk.png", "hardwood.jpg", "head.jpg", "head_UV2.jpg", "hole.png", "icon.jpg",
 				"leaves.jpg", "loop.jpg", "metaldoor.png", "rock.jpg", "rock2.jpg",

@@ -40,6 +40,7 @@
             "one.basement",
             "one.splitroom",
             "one.machineroom",
+            "one.elevatorroom",
             "one.backhalls",
             "one.apartment",
             "one.studio",
