@@ -120,7 +120,12 @@ vu.clix = {
 		return butt;
 	},
 	eport: function(thing) {
-		return () => zero.core.current.person.approach(thing, vu.clix.action);
+		return function() {
+			const per = zero.core.current.person;
+			if (thing.concealed()) // (behind something - see zero.core.Thing.concealed())
+				return per.sayone(["i can't get to it", "something's in the way"]);
+			per.approach(thing, vu.clix.action);
+		};
 	},
 	epobutt: function(thing) {
 		return CT.dom.button("enter", vu.clix.eport(thing));
@@ -148,10 +153,13 @@ vu.clix = {
 		} else if (thing.opts.kind == "book")
 			other.push(thing.readbutt());
 		else if (thing.opts.kind == "carpentry") {
-			thing.opts.items.length && other.push(thing.perusebutt());
+			// (books, tapes, tools - not ornaments: eg a trophy case's trophies, just for looking at)
+			thing.opts.items.some(i => i.kind != "ornament") && other.push(thing.perusebutt());
 			// (eg a chair: pick it up, set it down somewhere - BACKSPACE - see zero.core.Person.pickUp())
 			thing.opts.carryable && !thing.opts.ensemble && other.push(CT.dom.button("pick up", () => zcc.person.pickUp(thing)));
 			thing.openable() && other.push(thing.openbutt());
+			// (standing in front of something - eg a trophy case, a secret door: see zero.core.Shelf.shove())
+			thing.opts.conceals && other.push(CT.dom.button("push it", () => zcc.person.touch(thing, thing.shove)));
 			var stated = thing.otherStates().length; // eg a futon (see zero.base.carpentry)
 			if (stated) {
 				var sbutt = CT.dom.button("make it a " + thing.otherStates()[0], function() {

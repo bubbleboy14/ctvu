@@ -71,7 +71,7 @@ vu.portal = {
 		var zc = zero.core, cur = zc.current, person = cur.person, vp = vu.portal,
 			pos = person.body.placer.position, _ = this._, hit = false;
 		cur.room.objects.forEach(function(portal) {
-			if (hit) return;
+			if (hit || (portal.concealed && portal.concealed())) return; // (eg behind a trophy case - see zero.core.Thing.concealed())
 			var dist = portal.position().distanceTo(pos);
 			CT.log(portal.name + " " + dist);
 			if (dist < 100) {
