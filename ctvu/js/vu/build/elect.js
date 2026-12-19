@@ -142,6 +142,9 @@ vu.build.elect = {
 			if (cat == "aquarium") // a fish tank or a fishbowl (see zero.core.Fauna.Aquarium)
 				return vu.core.options.prompt("shape", ["tank", "bowl"],
 					sel => _.doadd(cat, (sel == "bowl") ? { shape: "bowl" } : null, fixture));
+			if (cat == "paperroll") // toilet paper or paper towels (see zero.core.PaperRoll)
+				return vu.core.options.prompt("paper", ["toilet", "towel"],
+					sel => _.doadd(cat, { paper: sel }, fixture));
 			if (!toa[cat]) // panel or bulb
 				return _.doadd(cat, null, fixture);
 			vu.core.options.prompt("variety", Object.keys(toa[cat]),
