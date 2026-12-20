@@ -73,6 +73,8 @@ vu.builders.tweak = {
 			_.setMorphs(person, "head");
 			_.setMorphs(person, "body");
 			_.setFur(person);
+			_.setBodyFur(person);
+			_.setOutfit(person);
 			_.setWings(person);
 			_.selectors.rotation.update();
 		},
@@ -91,6 +93,10 @@ vu.builders.tweak = {
 		uptex: function(txdata) {
 			var _ = vu.builders.tweak._, tar = _.target,
 				tx = txdata.texture, hasvstrip = !!txdata.vstrip;
+			if (tar == zero.core.current.person.body && tar.opts.outfit) { // (it's wearing this instead)
+				_.saveBody({ outfit: false });
+				_.setOutfit(zero.core.current.person);
+			}
 			vu.storage.edit({
 				key: tar.opts.key,
 				texture: tx && tx.key || null
@@ -146,6 +152,7 @@ vu.builders.tweak = {
 				}),
 				up = function(fopts, save) {
 					head.setFur(CT.merge(fopts, head.opts.fur, { length: 0 }));
+					(person.body.opts.fur === true) && zero.core.fur.grow(person.body); // (like the head's)
 					if (!save) return;
 					if (core.config.ctvu.storage.mode == "local")
 						vu.builders.tweak.persist({ fur: head.opts.fur }, "head");
@@ -164,6 +171,133 @@ vu.builders.tweak = {
 				range("density", 100, 500, 10),
 				"color",
 				color
+			]);
+		},
+		saveBody: function(opts) { // (and shows it)
+			var _ = vu.builders.tweak._, body = zero.core.current.person.body;
+			Object.assign(body.opts, opts);
+			("uvmap" in opts) ? body.setUvmap(opts.uvmap) : body.wear();
+			if (core.config.ctvu.storage.mode == "local")
+				vu.builders.tweak.persist(opts, "body");
+			else
+				vu.storage.setOpts(body.opts.key, opts);
+		},
+		// what the body wears (zero.core.outfit): which uv map - the legacy one's just for its own texture - and on
+		// the default one, an outfit to start from, and each garment's style, colors, pattern
+		setOutfit: function(person) {
+			CT.require("templates.one.outfit", true);
+			var _ = vu.builders.tweak._, body = person.body, zco = zero.core.outfit, fits = zco.fits(body),
+				full = oz => JSON.parse(JSON.stringify(zco.named(oz) || {})),
+				wearing = full(body.opts.outfit), hex = c => "#" + new THREE.Color(c).getHexString(),
+				again = () => _.setOutfit(person),
+				wear = function(kind, gopts, redo) {
+					if (typeof wearing[kind] == "string")
+						wearing[kind] = { style: wearing[kind] };
+					wearing[kind] = gopts && Object.assign(wearing[kind] || {}, gopts);
+					wearing[kind] || delete wearing[kind];
+					_.saveBody({ outfit: wearing });
+					redo && again();
+				},
+				select = (opts, cur, cb) => {
+					var s = CT.dom.select(opts, null, null, cur, null, () => cb(s.value), null, true);
+					return s;
+				},
+				color = function(kind, prop, cur) {
+					var pick = vu.color.picker(["outfit", kind, prop, "selector"].join(" "), hex(cur), function() {
+						var c = zero.core.util.hex2int(pick.value);
+						if (kind == "skin") {
+							wearing.skin = c;
+							_.saveBody({ outfit: wearing });
+						} else
+							wear(kind, { [prop]: c });
+					});
+					return pick;
+				},
+				garment = function(kind) {
+					var g = wearing[kind];
+					if (typeof g == "string")
+						g = { style: g };
+					return CT.dom.div([
+						CT.dom.div([
+							kind, CT.dom.pad(),
+							select(["none"].concat(zco.styles[kind]), g ? g.style : "none",
+								v => wear(kind, v != "none" && { style: v }, true)),
+							g && CT.dom.pad(),
+							g && select(["plain"].concat(zco.patterns), g.pattern || "plain",
+								v => wear(kind, { pattern: (v == "plain") ? null : v }))
+						]),
+						g && color(kind, "color", ("color" in g) ? g.color : zco.defaults.color),
+						g && color(kind, "color2", ("color2" in g) ? g.color2 : zco.defaults.color2),
+						g && ("trim" in g) && color(kind, "trim", g.trim)
+					], "bordered round padded mb5");
+				}, outfits = Object.keys(templates.one.outfit), cur = body.opts.outfit,
+				curname = (typeof cur == "string") ? cur.split(".").pop() : "custom";
+			CT.dom.setContent(_.selectors.outfit, [
+				CT.dom.div([
+					"uv map", CT.dom.pad(),
+					select(["legacy", "default"], fits ? "default" : "legacy", function(v) {
+						_.saveBody((v == "default" && body.opts.outfit == undefined)
+							? { uvmap: v, outfit: full("templates.one.outfit.casual") } : { uvmap: v });
+						again();
+						_.setBodyFur(person);
+					})
+				]),
+				fits ? [
+					CT.dom.div([
+						"outfit", CT.dom.pad(),
+						select((cur && curname == "custom" ? ["custom"] : []).concat(["none (own texture)"], outfits),
+							cur ? curname : "none (own texture)", function(v) {
+								if (v == "custom") return;
+								_.saveBody({ outfit: outfits.includes(v) && ("templates.one.outfit." + v) });
+								again();
+							})
+					], "mb5"),
+					cur && Object.keys(zco.styles).map(garment),
+					cur && CT.dom.div([
+						"skin", CT.dom.pad(),
+						("skin" in wearing) && CT.dom.link("like the head's", function() {
+							delete wearing.skin;
+							_.saveBody({ outfit: wearing });
+							again();
+						}, null, "small"),
+						color("skin", "color", ("skin" in wearing) ? wearing.skin : zco.skin(body))
+					], "bordered round padded")
+				] : CT.dom.div("(outfits and body fur need the default one)", "small")
+			]);
+		},
+		// the body's fur - where it's bare: none, like the head's, or its own
+		setBodyFur: function(person) {
+			var _ = vu.builders.tweak._, body = person.body, head = person.head, fur = body.opts.fur,
+				own = !!fur && typeof fur == "object" && !!fur.length,
+				save = function(f) {
+					_.saveBody({ fur: f });
+					_.setBodyFur(person);
+				};
+			if (!zero.core.outfit.fits(body))
+				return CT.dom.setContent(_.selectors.bodyfur, CT.dom.div("(needs the default uv map - see \"outfit\")", "small"));
+			var up = function(fopts, done) {
+					body.setFur(fopts);
+					done && _.saveBody({ fur: body.opts.fur });
+				},
+				range = (prop, min, max, unit, initial) => CT.dom.div([
+					prop,
+					CT.dom.range(v => up({ [prop]: parseFloat(v) }), min, max, (prop in fur) ? fur[prop] : initial, unit, "w1",
+						null, v => up({ [prop]: parseFloat(v) }, true))
+				]), cur = CT.merge(own && fur, head.opts.fur, zero.core.fur.defaults), color = own && vu.color.picker("body fur selector",
+					"#" + new THREE.Color(cur.color).getHexString(), () => up({ color: zero.core.util.hex2int(color.value) }, true));
+			var sel = CT.dom.select(["none", "like the head's", "its own"], null, null,
+				own ? "its own" : (fur === true) ? "like the head's" : "none", null, function() {
+					save((sel.value == "its own") ? { length: cur.length || 1, density: cur.density, color: cur.color }
+						: (sel.value != "none"));
+				}, null, true);
+			CT.dom.setContent(_.selectors.bodyfur, [
+				sel,
+				own && [
+					range("length", 0.05, 3, 0.05, 1),
+					range("density", 100, 500, 10, 300),
+					"color",
+					color
+				]
 			]);
 		},
 		// wings (zero.core.Wings): size, spread (at rest), flap (speed)
@@ -229,6 +363,8 @@ vu.builders.tweak = {
 		},
 		setColor: function(target, color, prop) {
 			target.setColor(zero.core.util.hex2rgb(color));
+			if (target == zero.core.current.person.head && prop == "color")
+				zero.core.current.person.body.wear(); // (its skin's the same)
 			if (core.config.ctvu.storage.mode == "local") {
 				vu.builders.tweak._.opts[prop][target.path] = color;
 				vu.builders.tweak.persist();
@@ -311,6 +447,8 @@ vu.builders.tweak = {
 			selz.morphs_head = CT.dom.div();
 			selz.morphs_body = CT.dom.div();
 			selz.fur = CT.dom.div();
+			selz.bodyfur = CT.dom.div();
+			selz.outfit = CT.dom.div();
 			selz.wings = CT.dom.div();
 
 			selz.rotation = CT.dom.div();
@@ -359,7 +497,13 @@ vu.builders.tweak = {
 				CT.dom.div("body", "backtilt yellow"),
 				selz.morphs_body
 			], true, "padded bordered round mb5"),
-			_.slider("fur", selz.fur, true, "padded bordered round mb5"),
+			_.slider("outfit", selz.outfit, true, "padded bordered round mb5"),
+			_.slider("fur", [
+				CT.dom.div("head", "backtilt yellow"),
+				selz.fur,
+				CT.dom.div("body", "backtilt yellow"),
+				selz.bodyfur
+			], true, "padded bordered round mb5"),
 			_.slider("wings", selz.wings, true, "padded bordered round mb5"),
 			CT.dom.div([
 				CT.dom.span("Base"),

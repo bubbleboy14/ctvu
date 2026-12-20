@@ -93,6 +93,12 @@ vu.base = {
 			if (!("wings" in preset) && has("morphs") && (body.parts || []).some(p => p.kind == "wings" && p.preset)) // (another's)
 				edz.push(_.hairpart("wings", "bald", body));
 			has("fur") && sets.push([head.key, { fur: preset.fur }]);
+			if (has("outfit")) {
+				sets.push([body.key, { uvmap: "default", outfit: preset.outfit }]);
+				if (body.material && "color" in body.material) // (that'd tint the outfit, and the skin)
+					sets.push([body.key, { color: 0xffffff }, "material"]);
+			}
+			has("bodyfur") && sets.push([body.key, { fur: preset.bodyfur }]);
 			// (its own skin color's kept aside, for when a preset without one comes along)
 			skin = (head.material && "color" in head.material) ? head.material.color : 0xffffff;
 			painted = Object.values(templates.one.person).some(p => "skin" in p && p.skin == skin);
@@ -268,7 +274,7 @@ vu.base = {
 				"You may freely pass configuration blocks between your characters (see 'import configuration').",
 				"Additionally, you have the option of sharing aspects of your characters' configuration as a basepack ('register/edit basepack'), which essentially is a public character configuration.",
 				"Alternatively, you may incorporate other basepacks ('assign/reorder basepacks') into your character.",
-				"Or start from a preset ('apply preset'): a ready-made look and temperament - morphs, fur, hair, voice, mood, size, gear, etc - copied into your character, for you to tweak from there.",
+				"Or start from a preset ('apply preset'): a ready-made look and temperament - morphs, fur, hair, outfit, voice, mood, size, gear, etc - copied into your character, for you to tweak from there.",
 				"In summary:",
 				"- If you have more than one character, you can do a full configuration import.",
 				"- If you do not have any basepacks assigned to this character, you can register this character as a basepack (composed of the configuration blocks you select).",
