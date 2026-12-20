@@ -43,7 +43,7 @@ vu.base = {
 		// the edits it takes to put these blocks of a preset into a character
 		edits: function(preset, blocks, person) {
 			var _ = vu.base._, body = person.body, head = body.parts.filter(p => p.kind == "head")[0],
-				edz = [], has = b => blocks.includes(b) && b in preset, p = {}, animal, kind, morphs;
+				edz = [], sets = [], has = b => blocks.includes(b) && b in preset, p = {}, animal, kind, morphs;
 			if (has("voice"))
 				p.voice = preset.voice;
 			if (has("mood"))
@@ -70,14 +70,18 @@ vu.base = {
 			for (kind in _.hairs)
 				if (has(kind))
 					edz.push(_.hairpart(kind, preset[kind], (kind == "tail") ? body : head));
-			return { edits: edz, fur: has("fur") && { key: head.key, opts: { fur: preset.fur } } };
+			has("fur") && sets.push([head.key, { fur: preset.fur }]);
+			has("skin") && sets.push([head.key, { color: preset.skin }, "material"]);
+			return { edits: edz, sets: sets }; // (sets: a property or so of a part's opts, or material)
 		},
 		apply: function(preset, blocks, cb) {
 			var todo = vu.base._.edits(preset, blocks, vu.core._udata.person), next = function() {
 				if (todo.edits.length)
 					return vu.storage.edit(todo.edits.shift(), next);
-				if (!todo.fur) return cb();
-				vu.storage.setOpts(todo.fur.key, todo.fur.opts, cb); // (its other opts stay)
+				if (!todo.sets.length)
+					return cb();
+				var [key, vals, prop] = todo.sets.shift();
+				vu.storage._set(key, vals, prop, next);
 			};
 			next();
 		},
