@@ -11,19 +11,22 @@ vu.builders.Gear = CT.Class({
 		CT.dom.setContent(this._.selectors.held,
 			["right", "left"].map(this.hmodder));
 	},
+	builtin: function(key) { // (procedural gear - eg a character preset's: there's nothing in the db to look up, adjust, or delete)
+		return key.startsWith("procedural.");
+	},
 	canClear: function(modpart) {
 		if (!confirm("really?")) return false;
 		for (var sub in modpart)
-			if (modpart[sub])
+			if (modpart[sub] && !this.builtin(modpart[sub]))
 				vu.storage.edit(modpart[sub],
 					null, "delete", "key");
 		return true;
 	},
 	swapper: function(modpart, gtype, part, side, sub) {
 		var per = zero.core.current.person,
-			peritem = this._.peritem, n = CT.dom.div();
+			peritem = this._.peritem, n = CT.dom.div(), builtin = this.builtin;
 		var set = function(livepart) {
-			if (livepart.target) livepart = null; // is click event;
+			if (livepart.target || !livepart.opts) livepart = null; // is click event (or built-in gear)
 			vu.media.prompt.thing(function(fullp) {
 				modpart[part] && per.ungear(modpart[part]);
 				modpart[part] = fullp.key;
@@ -84,19 +87,21 @@ vu.builders.Gear = CT.Class({
 		};
 		var up = function() {
 			if (modpart[part]) {
-				CT.db.one(modpart[part], function(fullp) {
+				var bi = builtin(modpart[part]), show = function(fullp) {
 					CT.dom.setContent(n, CT.dom.link(fullp.name, function() {
 						CT.modal.choice({
-							data: ["swap", "adjust", "remove"],
+							data: bi ? ["swap", "remove"] : ["swap", "adjust", "remove"],
 							cb: function(eopt) {
 								if (eopt == "remove") {
 									if (!confirm("really?")) return;
 									per.ungear(modpart[part]);
-									vu.storage.edit(modpart[part], null, "delete", "key");
+									bi || vu.storage.edit(modpart[part], null, "delete", "key");
 									modpart[part] = null;
 									peritem("gear", per.opts.gear);
 									up();
-								} else {
+								} else if (bi)
+									set({}); // (a new part, in its place)
+								else {
 									var live = per.body.gearmap[modpart[part]];
 									if (!live) // (still loading - swap would make a new part, orphaning this one)
 										return alert("still loading - try again in a moment");
@@ -105,7 +110,8 @@ vu.builders.Gear = CT.Class({
 							}
 						});
 					}));
-				}, "json");
+				};
+				bi ? show({ name: modpart[part].split(".")[2] }) : CT.db.one(modpart[part], show, "json");
 			} else
 				CT.dom.setContent(n, CT.dom.link("add", set));
 		};

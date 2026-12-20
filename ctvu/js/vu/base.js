@@ -1,6 +1,6 @@
 vu.base = {
 	_: {
-		animals: ["pig", "cat", "bulldog", "bunny", "devil", "animal_ears", "animal_noggin", "animal_jaw"], // (head morphs:
+		animals: ["pig", "cat", "bulldog", "bunny", "devil", "goblin", "orc", "animal_ears", "animal_noggin", "animal_jaw"], // (head morphs:
 			// a preset clears the ones it doesn't use)
 		hairs: { // (as vu.menu.Hair makes them)
 			hair: { thing: "Hair", bone: 4 },
