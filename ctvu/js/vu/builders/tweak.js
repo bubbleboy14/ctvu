@@ -58,6 +58,7 @@ vu.builders.tweak = {
 			});
 			_.setMorphs(person, "head");
 			_.setMorphs(person, "body");
+			_.setFur(person);
 			_.selectors.rotation.update();
 		},
 		partLabel: function(target, clicker, nosay) {
@@ -117,6 +118,35 @@ vu.builders.tweak = {
 						})
 				]);
 			}), part == "head" ? 5 : 3));
+		},
+		// the head's fur (zero.core.fur): length (0 for none), density, color
+		setFur: function(person) {
+			var _ = vu.builders.tweak._, head = person.head,
+				cur = CT.merge(head.opts.fur, { length: 0 }, zero.core.fur.defaults),
+				color = vu.color.picker("fur selector", "#" + new THREE.Color(cur.color).getHexString(), function() {
+					up({ color: zero.core.util.hex2int(color.value) }, true);
+				}),
+				up = function(fopts, save) {
+					head.setFur(CT.merge(fopts, head.opts.fur, { length: 0 }));
+					if (!save) return;
+					if (core.config.ctvu.storage.mode == "local")
+						vu.builders.tweak.persist({ fur: head.opts.fur }, "head");
+					else
+						vu.storage.setOpts(head.opts.key, { fur: head.opts.fur });
+				},
+				range = function(prop, min, max, unit) { // (shown as it slides, saved when let go)
+					var val = (v, save) => up({ [prop]: parseFloat(v) }, save);
+					return CT.dom.div([
+						prop,
+						CT.dom.range(v => val(v), min, max, cur[prop], unit, "w1", null, v => val(v, true))
+					]);
+				};
+			CT.dom.setContent(_.selectors.fur, [
+				range("length", 0, 3, 0.05),
+				range("density", 100, 500, 10),
+				"color",
+				color
+			]);
 		},
 		// a section that slides open and shut - click its title. open: it starts open. (open, it's
 		// no height limit - so what's in it can grow, eg a morph list's more/less: see moreLess() -
@@ -237,6 +267,7 @@ vu.builders.tweak = {
 			});
 			selz.morphs_head = CT.dom.div();
 			selz.morphs_body = CT.dom.div();
+			selz.fur = CT.dom.div();
 
 			selz.rotation = CT.dom.div();
 			selz.rotation.update = function() {
@@ -284,6 +315,7 @@ vu.builders.tweak = {
 				CT.dom.div("body", "backtilt yellow"),
 				selz.morphs_body
 			], true, "padded bordered round mb5"),
+			_.slider("fur", selz.fur, true, "padded bordered round mb5"),
 			CT.dom.div([
 				CT.dom.span("Base"),
 				CT.dom.pad(),
