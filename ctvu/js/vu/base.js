@@ -1,5 +1,86 @@
 vu.base = {
 	_: {
+		animals: ["pig", "cat", "bulldog", "bunny", "animal_ears", "animal_noggin", "animal_jaw"], // (head morphs:
+			// a preset clears the ones it doesn't use)
+		hairs: { // (as vu.menu.Hair makes them)
+			hair: { thing: "Hair", bone: 4 },
+			beard: { thing: "Beard", bone: 4 },
+			tail: { thing: "Tail", bone: 0 }
+		},
+		blank: function() { // (a mod's, or worn gear's, layout)
+			return {
+				left: { leg: {}, arm: {}, hand: {} },
+				right: { leg: {}, arm: {}, hand: {} },
+				spine: {},
+				body: {}
+			};
+		},
+		deep: function(over, under) { // (CT.merge(), but all the way down)
+			var k, isob = o => !!o && typeof o == "object" && !Array.isArray(o), d = CT.merge(under);
+			for (k in over)
+				d[k] = (isob(over[k]) && isob(d[k])) ? vu.base._.deep(over[k], d[k]) : over[k];
+			return d;
+		},
+		// a hair, beard, or tail (val: see templates.one.person): replaces the one that's there, if any
+		hairpart: function(kind, val, parent) {
+			var _ = vu.base._, v = (typeof val == "string") ? { variety: val } : val,
+				name = v.variety, over = CT.merge(v),
+				cur = (parent.parts || []).filter(p => p.kind == kind)[0],
+				base = (name == "bald") ? { density: 0 } : zero.base.body[kind][name],
+				ed = { texture: null, material: ("color" in v) ? { color: v.color } : null };
+			delete over.variety;
+			delete over.color;
+			ed.opts = CT.merge(_.deep(over, base), { name: name, kind: kind }, _.hairs[kind]);
+			if (cur) {
+				ed.base = null;
+				ed.key = cur.key;
+			} else {
+				ed.modelName = "part";
+				ed.parent = parent.key;
+			}
+			return ed;
+		},
+		// the edits it takes to put these blocks of a preset into a character
+		edits: function(preset, blocks, person) {
+			var _ = vu.base._, body = person.body, head = body.parts.filter(p => p.kind == "head")[0],
+				edz = [], has = b => blocks.includes(b) && b in preset, p = {}, animal, kind, morphs;
+			if (has("voice"))
+				p.voice = preset.voice;
+			if (has("mood"))
+				p.mood = CT.merge(preset.mood);
+			if (has("mood") || has("vibes"))
+				p.vibe = CT.merge(has("mood") && { "default": preset.mood }, has("vibes") && preset.vibes, person.vibe);
+			if (has("size"))
+				p.mods = CT.merge({
+					"default": _.deep(preset.size, _.deep((person.mods || {})["default"], _.blank()))
+				}, person.mods);
+			if (has("gear"))
+				p.gear = _.deep(preset.gear, _.deep(person.gear, { worn: _.blank(), held: {} }));
+			if (Object.keys(p).length)
+				edz.push(CT.merge({ key: person.key }, p));
+			if (has("morphs")) {
+				morphs = CT.merge(head.morphs);
+				for (animal of _.animals)
+					if (morphs[animal])
+						morphs[animal] = 0;
+				edz.push({ key: head.key, morphs: CT.merge(preset.morphs, morphs) });
+			}
+			if (has("bodymorphs"))
+				edz.push({ key: body.key, morphs: CT.merge(preset.bodymorphs, body.morphs) });
+			for (kind in _.hairs)
+				if (has(kind))
+					edz.push(_.hairpart(kind, preset[kind], (kind == "tail") ? body : head));
+			return { edits: edz, fur: has("fur") && { key: head.key, opts: { fur: preset.fur } } };
+		},
+		apply: function(preset, blocks, cb) {
+			var todo = vu.base._.edits(preset, blocks, vu.core._udata.person), next = function() {
+				if (todo.edits.length)
+					return vu.storage.edit(todo.edits.shift(), next);
+				if (!todo.fur) return cb();
+				vu.storage.setOpts(todo.fur.key, todo.fur.opts, cb); // (its other opts stay)
+			};
+			next();
+		},
 		reload: function() {
 			window.location = location; // oh my, what a hack!
 		}
@@ -17,6 +98,27 @@ vu.base = {
 					from: whom.key,
 					to: person.key
 				}, vu.base_.reload);
+			}
+		});
+	},
+	preset: function() { // (see templates.one.person)
+		CT.require("templates.one.person", true);
+		var presets = templates.one.person, name = vu.core._udata.person.name;
+		CT.modal.choice({
+			prompt: "which preset?",
+			data: Object.keys(presets),
+			cb: function(pname) {
+				var blocks = Object.keys(presets[pname]);
+				CT.modal.choice({
+					prompt: "which parts of '" + pname + "' should " + name + " get? (these replace " + name
+						+ "'s own - there's no undo! anything you uncheck is left alone.)",
+					style: "multiple-choice",
+					selections: blocks,
+					data: blocks,
+					cb: function(picked) {
+						picked.length && vu.base._.apply(presets[pname], picked, vu.base._.reload);
+					}
+				});
 			}
 		});
 	},
@@ -119,7 +221,7 @@ vu.base = {
 	},
 	edit: function() {
 		var data = vu.core._udata, person = data.person,
-			choices = [], ioin = person.basepack.length ? "is" : "is not";
+			choices = ["apply preset"], ioin = person.basepack.length ? "is" : "is not";
 		if (data.people.length > 1) // impconf()
 			choices.push("import configuration");
 		if (!person.basepacks.length)
@@ -133,6 +235,7 @@ vu.base = {
 				"You may freely pass configuration blocks between your characters (see 'import configuration').",
 				"Additionally, you have the option of sharing aspects of your characters' configuration as a basepack ('register/edit basepack'), which essentially is a public character configuration.",
 				"Alternatively, you may incorporate other basepacks ('assign/reorder basepacks') into your character.",
+				"Or start from a preset ('apply preset'): a ready-made look and temperament - morphs, fur, hair, voice, mood, size, gear, etc - copied into your character, for you to tweak from there.",
 				"In summary:",
 				"- If you have more than one character, you can do a full configuration import.",
 				"- If you do not have any basepacks assigned to this character, you can register this character as a basepack (composed of the configuration blocks you select).",
@@ -141,7 +244,9 @@ vu.base = {
 			], "kidvp"),
 			data: choices,
 			cb: function(sel) {
-				if (sel == "import configuration")
+				if (sel == "apply preset")
+					vu.base.preset();
+				else if (sel == "import configuration")
 					vu.base.impconf();
 				else if (sel == "register/edit basepack")
 					vu.base.share();
