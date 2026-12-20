@@ -85,8 +85,15 @@ vu.base = {
 				});
 				edz.push({ key: head.key, morphs: CT.merge(preset.morphs, morphs) });
 			}
-			if (has("bodymorphs"))
-				edz.push({ key: body.key, morphs: CT.merge(preset.bodymorphs, body.morphs) });
+			if (has("bodymorphs")) {
+				morphs = CT.merge(body.morphs);
+				Object.values(templates.one.person).forEach(function(pr) { // (likewise - eg curvy)
+					for (var m in pr.bodymorphs)
+						if (morphs[m] == pr.bodymorphs[m])
+							morphs[m] = 0;
+				});
+				edz.push({ key: body.key, morphs: CT.merge(preset.bodymorphs, morphs) });
+			}
 			for (kind in _.hairs)
 				if (has(kind))
 					edz.push(_.hairpart(kind, preset[kind], ["tail", "wings"].includes(kind) ? body : head));
@@ -96,6 +103,12 @@ vu.base = {
 			if (has("outfit")) {
 				sets.push([body.key, { uvmap: "default", outfit: preset.outfit }]);
 				if (body.material && "color" in body.material) // (that'd tint the outfit, and the skin)
+					sets.push([body.key, { color: 0xffffff }, "material"]);
+			}
+			if (has("texture")) {
+				edz.push({ key: body.key, texture: null }); // (a chosen one would win)
+				sets.push([body.key, { uvmap: "legacy", outfit: false, texture: preset.texture }]);
+				if (body.material && "color" in body.material)
 					sets.push([body.key, { color: 0xffffff }, "material"]);
 			}
 			has("bodyfur") && sets.push([body.key, { fur: preset.bodyfur }]);
@@ -109,8 +122,8 @@ vu.base = {
 				sets.push([head.key, { color: ("ownskin" in head) ? head.ownskin : 0xffffff }, "material"]);
 			return { edits: edz, sets: sets }; // (sets: a property or so of a part's opts, or material)
 		},
-		apply: function(preset, blocks, cb) {
-			var todo = vu.base._.edits(preset, blocks, vu.core._udata.person), next = function() {
+		apply: function(preset, blocks, cb, person) {
+			var todo = vu.base._.edits(preset, blocks, person || vu.core._udata.person), next = function() {
 				if (todo.edits.length)
 					return vu.storage.edit(todo.edits.shift(), next);
 				if (!todo.sets.length)
@@ -139,6 +152,27 @@ vu.base = {
 				}, vu.base_.reload);
 			}
 		});
+	},
+	// for a character about to be made: a preset, whole - a random one, or any in particular - or none (cb gets its
+	// name, or null). closed instead: nothing happens
+	welcome: function(name, cb) {
+		CT.require("templates.one.person", true);
+		var names = Object.keys(templates.one.person), none = "none - keep it basic", any = "surprise me!";
+		CT.modal.choice({
+			noClose: false,
+			prompt: "want to start " + name + " off with a preset? (you can change everything later)",
+			data: [none, any].concat(names),
+			cb: pname => cb((pname == none) ? null : (pname == any) ? CT.data.choice(names) : pname)
+		});
+	},
+	// puts all of a preset into a (new) character - cb gets the person, as it ends up
+	dress: function(person, pname, cb) {
+		var preset = templates.one.person[pname];
+		if (!preset)
+			return cb(person);
+		vu.base._.apply(preset, Object.keys(preset), function() {
+			vu.core.z({ action: "json", key: person.key }, cb);
+		}, person);
 	},
 	preset: function() { // (see templates.one.person)
 		CT.require("templates.one.person", true);

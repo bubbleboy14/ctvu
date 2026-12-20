@@ -185,10 +185,15 @@ vu.core = {
 		CT.modal.prompt({
 			prompt: "what's the new character's name?",
 			cb: function(name) {
-				vu.core.v(vu.core.baby(name), function(person) {
-					vu.core._udata.people.push(person);
-					vu.core.setchar(person);
-					cb();
+				CT.require("vu.base", true);
+				vu.base.welcome(name, function(preset) { // (nothing's made till they've picked)
+					vu.core.v(vu.core.baby(name), function(newbie) {
+						vu.base.dress(newbie, preset, function(person) {
+							vu.core._udata.people.push(person);
+							vu.core.setchar(person);
+							cb();
+						});
+					});
 				});
 			}
 		});
