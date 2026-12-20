@@ -1,11 +1,12 @@
 vu.base = {
 	_: {
-		animals: ["pig", "cat", "bulldog", "bunny", "devil", "goblin", "orc", "elf", "dwarf", "hobbit", "troll", "animal_ears", "animal_noggin", "animal_jaw"], // (head morphs:
+		animals: ["pig", "cat", "bulldog", "bunny", "devil", "goblin", "orc", "elf", "dwarf", "hobbit", "troll", "bat", "animal_ears", "animal_noggin", "animal_jaw"], // (head morphs:
 			// a preset clears the ones it doesn't use)
 		hairs: { // (as vu.menu.Hair makes them)
 			hair: { thing: "Hair", bone: 4 },
 			beard: { thing: "Beard", bone: 4 },
-			tail: { thing: "Tail", bone: 0 }
+			tail: { thing: "Tail", bone: 0 },
+			wings: { thing: "Wings", bone: 2, preset: true } // (preset: so the next one can take them off)
 		},
 		blank: function() { // (a mod's, or worn gear's, layout)
 			return {
@@ -35,7 +36,7 @@ vu.base = {
 			Object.values(templates.one.person).forEach(p => p.gear && strip(gear, p.gear));
 			return gear;
 		},
-		// a hair, beard, or tail (val: see templates.one.person): replaces the one that's there, if any
+		// a hair, beard, tail, or wings (val: see templates.one.person): replaces the one that's there, if any
 		hairpart: function(kind, val, parent) {
 			var _ = vu.base._, v = (typeof val == "string") ? { variety: val } : val,
 				name = v.variety, over = CT.merge(v),
@@ -88,7 +89,9 @@ vu.base = {
 				edz.push({ key: body.key, morphs: CT.merge(preset.bodymorphs, body.morphs) });
 			for (kind in _.hairs)
 				if (has(kind))
-					edz.push(_.hairpart(kind, preset[kind], (kind == "tail") ? body : head));
+					edz.push(_.hairpart(kind, preset[kind], ["tail", "wings"].includes(kind) ? body : head));
+			if (!("wings" in preset) && has("morphs") && (body.parts || []).some(p => p.kind == "wings" && p.preset)) // (another's)
+				edz.push(_.hairpart("wings", "bald", body));
 			has("fur") && sets.push([head.key, { fur: preset.fur }]);
 			// (its own skin color's kept aside, for when a preset without one comes along)
 			skin = (head.material && "color" in head.material) ? head.material.color : 0xffffff;

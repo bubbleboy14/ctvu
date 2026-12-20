@@ -56,9 +56,24 @@ vu.builders.tweak = {
 				varieties: ["wild", "bald"],
 				prompt: "wild tail or no tail?"
 			});
+			new vu.menu.Hair({
+				kind: "wings",
+				thing: "Wings",
+				buttpos: "cbl",
+				buttstyle: { bottom: "45px" }, // (over the tail's)
+				person: person,
+				cb: function(target, clicker) {
+					_.partLabel(target, clicker);
+					_.setWings(person);
+				},
+				name: "wings",
+				varieties: Object.keys(zero.base.body.wings).concat("none"),
+				prompt: "what kind of wings?"
+			});
 			_.setMorphs(person, "head");
 			_.setMorphs(person, "body");
 			_.setFur(person);
+			_.setWings(person);
 			_.selectors.rotation.update();
 		},
 		partLabel: function(target, clicker, nosay) {
@@ -150,6 +165,25 @@ vu.builders.tweak = {
 				"color",
 				color
 			]);
+		},
+		// wings (zero.core.Wings): size, spread (at rest), flap (speed)
+		setWings: function(person) {
+			var _ = vu.builders.tweak._, w = Object.values(person.body.wings || {})[0],
+				range = function(prop, min, max) { // (shown as it slides, saved when let go)
+					var val = v => ({ [prop]: parseFloat(v) });
+					return CT.dom.div([
+						prop,
+						CT.dom.range(v => w.setWings(val(v)), min, max, w.opts[prop], 0.05, "w1", null, function(v) {
+							w.setWings(val(v));
+							vu.storage.setOpts(w.opts.key, val(v));
+						})
+					]);
+				};
+			CT.dom.setContent(_.selectors.wings, (w && w.opts.style) ? [
+				range("size", 0.3, 2),
+				range("spread", 0, 1),
+				range("flap", 0, 2)
+			] : "none yet (see the \"add wings\" button)");
 		},
 		// a section that slides open and shut - click its title. open: it starts open. (open, it's
 		// no height limit - so what's in it can grow, eg a morph list's more/less: see moreLess() -
@@ -277,6 +311,7 @@ vu.builders.tweak = {
 			selz.morphs_head = CT.dom.div();
 			selz.morphs_body = CT.dom.div();
 			selz.fur = CT.dom.div();
+			selz.wings = CT.dom.div();
 
 			selz.rotation = CT.dom.div();
 			selz.rotation.update = function() {
@@ -325,6 +360,7 @@ vu.builders.tweak = {
 				selz.morphs_body
 			], true, "padded bordered round mb5"),
 			_.slider("fur", selz.fur, true, "padded bordered round mb5"),
+			_.slider("wings", selz.wings, true, "padded bordered round mb5"),
 			CT.dom.div([
 				CT.dom.span("Base"),
 				CT.dom.pad(),

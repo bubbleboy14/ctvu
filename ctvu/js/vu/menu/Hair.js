@@ -66,6 +66,7 @@ vu.menu.Hair = CT.Class({
 		}],
 		bones: {
 			tail: 0,
+			wings: 2, // (ribs)
 			hair: 4,
 			beard: 4
 		},
@@ -78,6 +79,8 @@ vu.menu.Hair = CT.Class({
 					bone: _.bones[this.opts.kind]
 				})
 			};
+			if (this.opts.kind == "wings") // (each has its own look: not the last one's color)
+				eoz.material = eoz.texture = null;
 			if (this.target) {
 				eoz.base = null;
 				eoz.key = this.target.opts.key;
@@ -88,7 +91,7 @@ vu.menu.Hair = CT.Class({
 			vu.storage.edit(eoz, this.attach);
 		},
 		parent: function() {
-			return this.person[(this.opts.kind == "tail") ? "body" : "head"];
+			return this.person[["tail", "wings"].includes(this.opts.kind) ? "body" : "head"];
 		},
 		compile: function(opts) {
 			var coverage = [opts.coverage_x, opts.coverage_z],
@@ -108,8 +111,9 @@ vu.menu.Hair = CT.Class({
 			var _ = this._, oz = this.opts;
 			_.bspot = _.bspot || CT.dom.button("add " + oz.kind,
 				this.click, "abs mr5 mosthigh " + oz.buttpos);
+			Object.assign(_.bspot.style, oz.buttstyle);
 			CT.dom.addContent("vnode", _.bspot);
-			CT.dom.setContent(_.bspot, isbald ? ("add " + oz.kind) : (oz.kind + ": " + oz.name));
+			CT.dom.setContent(_.bspot, isbald ? ("add " + oz.kind) : (oz.kind + ": " + ((oz.kind == "wings") ? this.target.name : oz.name)));
 //			CT.dom[isbald ? "show" : "hide"](_.bspot);
 		}
 	},
@@ -132,6 +136,9 @@ vu.menu.Hair = CT.Class({
 	bald: function() {
 		this._.wild({ density: 0 }, "bald");
 	},
+	none: function() {
+		this.bald();
+	},
 	wild: function() {
 		var zbbh = zero.base.body[this.opts.kind], thaz = this;
 		CT.modal.choice({
@@ -144,13 +151,15 @@ vu.menu.Hair = CT.Class({
 		});
 	},
 	choice: function() {
-		var thaz = this;
+		var thaz = this, zbbk = zero.base.body[this.opts.kind];
 		CT.modal.choice({
 			prompt: this.opts.prompt,
 			data: this.opts.varieties,
 			cb: function(hvar) {
 				if (thaz[hvar])
 					return thaz[hvar]();
+				if (zbbk && zbbk[hvar]) // (one of its varieties, right in the menu: eg wings)
+					return thaz._.wild(zbbk[hvar], hvar);
 				vu.media.prompt.thing(thaz.attach,
 					thaz.opts.kind, thaz.target);
 			}
