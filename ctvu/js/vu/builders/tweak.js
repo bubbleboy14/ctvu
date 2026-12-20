@@ -93,15 +93,18 @@ vu.builders.tweak = {
 
 			bod.staticMorphs.forEach(function(m) {
 				bod.springs[m] = zero.core.springController.add(CT.merge({
-					target: bod.opts.morphs[m] || 0
+					target: bod.opts.morphs[m] || 0,
+					value: bod.opts.morphs[m] || 0 // (there from the start)
 				}, spropts), m, bod);
 				var aspringz = {};
 				aspringz[m] = 1;
 				bod.aspects[m] = zero.core.aspectController.add({
 					springs: aspringz
 				}, m, bod);
+				bod.aspects[m].value = bod.springs[m].value;
 				zero.core.morphs.delta(bod, m);
 			});
+			bod._upped = bod._upped || []; // (shown next tick, even at a low frame rate - see zero.core.morphs.tick())
 			CT.dom.setContent(_.selectors["morphs_" + part], _.moreLess(bod.staticMorphs.map(function(sel) {
 				var upMo = function(val) {
 					bod.springs[sel].target = bod.opts.morphs[sel] = val / 100;
@@ -245,7 +248,13 @@ vu.builders.tweak = {
 				});
 			}, 0, 100, rawp.body.material.opacity * 100, 1, "w1");
 
+			// (morphs: not baked into the base that setMorphs()' sliders work from - else they'd do nothing,
+			// or with more than one, undo each other)
 			rawp.body.skipPrecompile = true;
+			(rawp.body.parts || []).forEach(function(p) {
+				if (p.kind == "head")
+					p.skipPrecompile = true;
+			});
 
 			var avz = core.config.ctvu.loaders.avatars;
 			var pselector = selz.character = CT.dom.select(avz.map(function(item) {

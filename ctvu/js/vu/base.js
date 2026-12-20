@@ -1,6 +1,6 @@
 vu.base = {
 	_: {
-		animals: ["pig", "cat", "bulldog", "bunny", "animal_ears", "animal_noggin", "animal_jaw"], // (head morphs:
+		animals: ["pig", "cat", "bulldog", "bunny", "devil", "animal_ears", "animal_noggin", "animal_jaw"], // (head morphs:
 			// a preset clears the ones it doesn't use)
 		hairs: { // (as vu.menu.Hair makes them)
 			hair: { thing: "Hair", bone: 4 },
@@ -20,6 +20,20 @@ vu.base = {
 			for (k in over)
 				d[k] = (isob(over[k]) && isob(d[k])) ? vu.base._.deep(over[k], d[k]) : over[k];
 			return d;
+		},
+		// gear, minus whatever a preset put there (eg a collar, a pitchfork) - not what the character had anyway
+		ungear: function(gear) {
+			var strip = function(g, pg) {
+				for (var k in pg) {
+					if (pg[k] && typeof pg[k] == "object")
+						g[k] && strip(g[k], pg[k]);
+					else if (pg[k] && g[k] == pg[k])
+						g[k] = null;
+				}
+			};
+			gear = JSON.parse(JSON.stringify(gear));
+			Object.values(templates.one.person).forEach(p => p.gear && strip(gear, p.gear));
+			return gear;
 		},
 		// a hair, beard, or tail (val: see templates.one.person): replaces the one that's there, if any
 		hairpart: function(kind, val, parent) {
@@ -43,7 +57,7 @@ vu.base = {
 		// the edits it takes to put these blocks of a preset into a character
 		edits: function(preset, blocks, person) {
 			var _ = vu.base._, body = person.body, head = body.parts.filter(p => p.kind == "head")[0],
-				edz = [], sets = [], has = b => blocks.includes(b) && b in preset, p = {}, animal, kind, morphs;
+				edz = [], sets = [], has = b => blocks.includes(b) && b in preset, p = {}, animal, kind, morphs, skin, painted;
 			if (has("voice"))
 				p.voice = preset.voice;
 			if (has("mood"))
@@ -55,7 +69,7 @@ vu.base = {
 					"default": _.deep(preset.size, _.deep((person.mods || {})["default"], _.blank()))
 				}, person.mods);
 			if (has("gear"))
-				p.gear = _.deep(preset.gear, _.deep(person.gear, { worn: _.blank(), held: {} }));
+				p.gear = _.deep(preset.gear, _.ungear(_.deep(person.gear, { worn: _.blank(), held: {} })));
 			if (Object.keys(p).length)
 				edz.push(CT.merge({ key: person.key }, p));
 			if (has("morphs")) {
@@ -63,6 +77,11 @@ vu.base = {
 				for (animal of _.animals)
 					if (morphs[animal])
 						morphs[animal] = 0;
+				Object.values(templates.one.person).forEach(function(pr) { // (nor any other preset's - eg chiseled)
+					for (var m in pr.morphs)
+						if (morphs[m] == pr.morphs[m])
+							morphs[m] = 0;
+				});
 				edz.push({ key: head.key, morphs: CT.merge(preset.morphs, morphs) });
 			}
 			if (has("bodymorphs"))
@@ -71,7 +90,14 @@ vu.base = {
 				if (has(kind))
 					edz.push(_.hairpart(kind, preset[kind], (kind == "tail") ? body : head));
 			has("fur") && sets.push([head.key, { fur: preset.fur }]);
-			has("skin") && sets.push([head.key, { color: preset.skin }, "material"]);
+			// (its own skin color's kept aside, for when a preset without one comes along)
+			skin = (head.material && "color" in head.material) ? head.material.color : 0xffffff;
+			painted = Object.values(templates.one.person).some(p => "skin" in p && p.skin == skin);
+			if (has("skin")) {
+				painted || sets.push([head.key, { ownskin: skin }]);
+				sets.push([head.key, { color: preset.skin }, "material"]);
+			} else if (has("morphs") && painted)
+				sets.push([head.key, { color: ("ownskin" in head) ? head.ownskin : 0xffffff }, "material"]);
 			return { edits: edz, sets: sets }; // (sets: a property or so of a part's opts, or material)
 		},
 		apply: function(preset, blocks, cb) {
