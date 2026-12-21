@@ -184,6 +184,8 @@ vu.clix = {
 			// a container (a fridge, microwave, oven): see what's in it, take something (see
 			// zero.core.Appliance.lookInside())
 			thing.isContainer && thing.isContainer() && other.push(thing.lookbutt());
+			// (its own - eg a radiator's valve: see zero.core.Appliance.Radiator.buttons())
+			thing.buttons && thing.buttons().forEach(b => other.push(b));
 			for (messer of messers)
 				if (thing[messer])
 					other.push(vc.touchbutt(thing, messer));
