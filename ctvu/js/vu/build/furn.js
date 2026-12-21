@@ -91,6 +91,100 @@ vu.build.furn = {
 			vbc.scale(mir)
 		];
 	},
+	// a sign's text, as the builder writes it: a header line ("# NOTICE"), then a line each - "*" in front: bold, "!":
+	// bold and red. (and back - see zero.core.Sign.draw())
+	signParse: function(src) {
+		var t = { lines: [] };
+		src.split("\n").forEach(function(l) {
+			l = l.trim();
+			if (l.startsWith("#"))
+				t.header = { text: l.slice(1).trim() };
+			else if (l.startsWith("!"))
+				t.lines.push({ text: l.slice(1).trim(), bold: true, color: "#b3170f" });
+			else if (l.startsWith("*"))
+				t.lines.push({ text: l.slice(1).trim(), bold: true });
+			else
+				t.lines.push(l);
+		});
+		while (t.lines.length && !t.lines[t.lines.length - 1]) t.lines.pop(); // (no trailing blanks)
+		return t;
+	},
+	signSource: function(t) {
+		if (!t) return "";
+		return (t.header ? ["# " + t.header.text] : []).concat((t.lines || []).map(function(l) {
+			if (typeof l == "string") return l;
+			return (l.bold ? (l.color ? "!" : "*") : "") + l.text;
+		})).join("\n");
+	},
+	// (a new one: what style - then write it, or leave it blank for an image - see sign())
+	signsel: function(cb) {
+		var bf = vu.build.furn;
+		vu.core.options.prompt("style", Object.keys(zero.core.Sign.prototype.styles), function(style) {
+			CT.modal.choice({
+				prompt: "write it, or put up an image?",
+				data: ["write it", "an image"],
+				cb: function(how) {
+					var opts = {
+						thing: "Sign",
+						kind: "sign",
+						wall: 0,
+						style: style,
+						name: "sign" + Math.floor(Math.random() * 1000)
+					};
+					if (how == "an image") // (pick it under Texture - see sign())
+						return bf.part(null, "sign", cb, opts);
+					CT.modal.prompt({
+						prompt: "what's it say? (# a header line, * bold, ! bold and red)",
+						isTA: true,
+						value: "# NOTICE\n*Keep this door closed",
+						cb: function(src) {
+							opts.text = bf.signParse(src);
+							bf.part(null, "sign", cb, opts);
+						}
+					});
+				}
+			});
+		});
+	},
+	sign: function(sign) {
+		var vb = vu.build, vbc = vb.core, bf = vb.furn, oz = sign.opts, key = oz.key,
+			ta = CT.dom.textArea(null, bf.signSource(oz.text), "w1"),
+			styler = CT.dom.link(oz.style, function() {
+				vu.core.options.prompt("style", Object.keys(zero.core.Sign.prototype.styles), function(style) {
+					CT.dom.setContent(styler, style);
+					sign.restyle(style);
+					vu.storage.setOpts(key, { style: style });
+				});
+			});
+		ta.rows = 5;
+		return [
+			vbc.unfurn(sign),
+			vbc.name(sign),
+			vbc.scale(sign),
+			CT.dom.div([
+				CT.dom.div([CT.dom.span("style:"), CT.dom.pad(), styler]),
+				CT.dom.checkboxAndLabel("tape", sign.taped(), null, null, null, function(cbox) {
+					sign.retape(cbox.checked);
+					vu.storage.setOpts(key, { tape: cbox.checked });
+				})
+			], "topbordered padded margined"),
+			vu.core.ranger("Askew", function(val) {
+				var a = parseFloat(val);
+				sign.reaskew(a);
+				vu.storage.setOpts(key, { askew: a });
+			}, -0.3, 0.3, oz.askew || 0, 0.01),
+			CT.dom.div([
+				CT.dom.div("Text (# a header line, * bold, ! bold and red - blank for an image)", "small"),
+				ta,
+				CT.dom.button("redraw", function() {
+					var t = ta.value.trim() ? bf.signParse(ta.value) : null;
+					vu.storage.setOpts(key, { text: t });
+					t ? sign.retext(t) : (oz.text = null);
+				})
+			], "topbordered padded margined"),
+			vbc.txupper(sign)
+		];
+	},
 	furnishing: function(furn) {
 		var vbc = vu.build.core, d = [
 			vbc.unfurn(furn),
@@ -388,6 +482,8 @@ vu.build.furn = {
 			return bf.booktions(cb);
 		if (kind == "carpentry")
 			return bf.carp(cb);
+		if (kind == "sign")
+			return bf.signsel(cb);
 		if (kind == "screen" || kind == "stream" || kind == "poster" || kind == "mirror")
 			return bf.part(null, kind, cb);
 		var options = Object.values(vu.storage.get(kind) || {});
@@ -414,7 +510,7 @@ vu.build.furn = {
 			CT.dom.setContent(selz.furnishings, [
 				CT.dom.button("add", function() {
 					CT.modal.choice({
-						data: ["furnishing", "carpentry", "mirror", "poster", "portal", "screen", "stream", "elemental", "speaker", "swarm", "book", "building"],
+						data: ["furnishing", "carpentry", "mirror", "poster", "sign", "portal", "screen", "stream", "elemental", "speaker", "swarm", "book", "building"],
 						cb: bf.selfurn
 					});
 				}, "up20 right"),
