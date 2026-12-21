@@ -43,6 +43,7 @@
             "one.elevatorroom",
             "one.trashroom",
             "one.sewageroom",
+            "one.airroom",
             "one.secretelevator",
             "one.backhalls",
             "one.apartment",
