@@ -44,6 +44,7 @@
             "one.trashroom",
             "one.sewageroom",
             "one.airroom",
+            "one.gymjail",
             "one.secretelevator",
             "one.backhalls",
             "one.apartment",
