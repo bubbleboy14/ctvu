@@ -16,6 +16,79 @@ vu.base = {
 				body: {}
 			};
 		},
+		// a preset's variance (see templates.one.person) - each spec, made a value: a roll of one, all the way down. ctx:
+		// what this roll's named ones ($as) came out as, for the rest that share them. (_.OMIT: left out)
+		OMIT: {},
+		spec: v => !!v && typeof v == "object" && !Array.isArray(v) && ["$pick", "$chance", "$range", "$color"].some(k => k in v),
+		roll: function(v, ctx) {
+			var _ = vu.base._, r, k, d, t, shared = function(fresh) { // (the same draw, for all of an $as)
+				if (!v.$as) return fresh();
+				if (!(v.$as in ctx)) ctx[v.$as] = fresh();
+				return ctx[v.$as];
+			}, mix = (a, b, ch) => Math.round(((a >> ch) & 255) + (((b >> ch) & 255) - ((a >> ch) & 255)) * t) << ch;
+			ctx = ctx || {};
+			if (Array.isArray(v))
+				return v.map(x => _.roll(x, ctx)).filter(x => x !== _.OMIT);
+			if (!v || typeof v != "object")
+				return v;
+			if ("$pick" in v) {
+				t = shared(Math.random);
+				if (v.$weights) { // (eg [3, 1]: the first, three times as often)
+					r = t * v.$weights.reduce((a, b) => a + b, 0);
+					for (k = 0; k < v.$pick.length - 1 && r >= v.$weights[k]; k++)
+						r -= v.$weights[k];
+				} else
+					k = Math.min(v.$pick.length - 1, Math.floor(t * v.$pick.length));
+				return _.roll(v.$pick[k], ctx);
+			}
+			if ("$chance" in v)
+				return (shared(Math.random) < v.$chance) ? _.roll(v.$value, ctx) : ("$else" in v) ? _.roll(v.$else, ctx) : _.OMIT;
+			if ("$range" in v) {
+				t = shared(Math.random);
+				return Math.round((v.$range[0] + (v.$range[1] - v.$range[0]) * t) * 1000) / 1000;
+			}
+			if ("$color" in v) { // (between two colors - each channel the same way along)
+				t = shared(Math.random);
+				return mix(v.$color[0], v.$color[1], 16) + mix(v.$color[0], v.$color[1], 8) + mix(v.$color[0], v.$color[1], 0);
+			}
+			d = {};
+			for (k in v) {
+				r = _.roll(v[k], ctx);
+				if (r !== _.OMIT)
+					d[k] = r;
+			}
+			return d;
+		},
+		// could a roll of this spec (or plain value) have come out as val? (to take off what a preset put on - eg the
+		// next preset over it)
+		could: function(spec, val) {
+			var _ = vu.base._, a, b, ch;
+			if (!_.spec(spec))
+				return spec == val;
+			if ("$pick" in spec)
+				return spec.$pick.some(s => _.could(s, val));
+			if ("$chance" in spec)
+				return _.could(spec.$value, val) || ("$else" in spec && _.could(spec.$else, val));
+			if (typeof val != "number")
+				return false;
+			if ("$range" in spec)
+				return val >= Math.min(...spec.$range) - 0.001 && val <= Math.max(...spec.$range) + 0.001;
+			[a, b] = spec.$color; // (each channel, between theirs)
+			return [16, 8, 0].every(s => (ch = (val >> s) & 255) >= Math.min((a >> s) & 255, (b >> s) & 255) - 1
+				&& ch <= Math.max((a >> s) & 255, (b >> s) & 255) + 1);
+		},
+		// a block's (or anything's) plain shapes: what its outer $picks and $chances could be (each of those, its own) -
+		// so a preset's morphs, eg, can be gone through key by key
+		shapes: function(v) {
+			var _ = vu.base._;
+			if (!_.spec(v))
+				return (v && typeof v == "object") ? [v] : [];
+			if ("$pick" in v)
+				return [].concat(...v.$pick.map(_.shapes));
+			if ("$chance" in v)
+				return _.shapes(v.$value).concat("$else" in v ? _.shapes(v.$else) : []);
+			return [];
+		},
 		deep: function(over, under) { // (CT.merge(), but all the way down)
 			var k, isob = o => !!o && typeof o == "object" && !Array.isArray(o), d = CT.merge(under);
 			for (k in over)
@@ -24,13 +97,15 @@ vu.base = {
 		},
 		// gear, minus whatever a preset put there (eg a collar, a pitchfork) - not what the character had anyway
 		ungear: function(gear) {
-			var strip = function(g, pg) {
-				for (var k in pg) {
-					if (pg[k] && typeof pg[k] == "object")
-						g[k] && strip(g[k], pg[k]);
-					else if (pg[k] && g[k] == pg[k])
-						g[k] = null;
-				}
+			var _ = vu.base._, strip = function(g, pg) {
+				_.shapes(pg).forEach(function(shape) { // (any of what it might have been)
+					for (var k in shape) {
+						if (_.spec(shape[k]) || !shape[k] || typeof shape[k] != "object")
+							g[k] && _.could(shape[k], g[k]) && (g[k] = null);
+						else
+							g[k] && strip(g[k], shape[k]);
+					}
+				});
 			};
 			gear = JSON.parse(JSON.stringify(gear));
 			Object.values(templates.one.person).forEach(p => p.gear && strip(gear, p.gear));
@@ -79,18 +154,22 @@ vu.base = {
 					if (morphs[animal])
 						morphs[animal] = 0;
 				Object.values(templates.one.person).forEach(function(pr) { // (nor any other preset's - eg chiseled)
-					for (var m in pr.morphs)
-						if (morphs[m] == pr.morphs[m])
-							morphs[m] = 0;
+					_.shapes(pr.morphs).forEach(function(shape) {
+						for (var m in shape)
+							if (morphs[m] && _.could(shape[m], morphs[m]))
+								morphs[m] = 0;
+					});
 				});
 				edz.push({ key: head.key, morphs: CT.merge(preset.morphs, morphs) });
 			}
 			if (has("bodymorphs")) {
 				morphs = CT.merge(body.morphs);
 				Object.values(templates.one.person).forEach(function(pr) { // (likewise - eg curvy)
-					for (var m in pr.bodymorphs)
-						if (morphs[m] == pr.bodymorphs[m])
-							morphs[m] = 0;
+					_.shapes(pr.bodymorphs).forEach(function(shape) {
+						for (var m in shape)
+							if (morphs[m] && _.could(shape[m], morphs[m]))
+								morphs[m] = 0;
+					});
 				});
 				edz.push({ key: body.key, morphs: CT.merge(preset.bodymorphs, morphs) });
 			}
@@ -114,7 +193,7 @@ vu.base = {
 			has("bodyfur") && sets.push([body.key, { fur: preset.bodyfur }]);
 			// (its own skin color's kept aside, for when a preset without one comes along)
 			skin = (head.material && "color" in head.material) ? head.material.color : 0xffffff;
-			painted = Object.values(templates.one.person).some(p => "skin" in p && p.skin == skin);
+			painted = Object.values(templates.one.person).some(p => "skin" in p && _.could(p.skin, skin));
 			if (has("skin")) {
 				painted || sets.push([head.key, { ownskin: skin }]);
 				sets.push([head.key, { color: preset.skin }, "material"]);
@@ -122,8 +201,9 @@ vu.base = {
 				sets.push([head.key, { color: ("ownskin" in head) ? head.ownskin : 0xffffff }, "material"]);
 			return { edits: edz, sets: sets }; // (sets: a property or so of a part's opts, or material)
 		},
+		// (a roll of it: see roll() - each time, its own)
 		apply: function(preset, blocks, cb, person) {
-			var todo = vu.base._.edits(preset, blocks, person || vu.core._udata.person), next = function() {
+			var todo = vu.base._.edits(vu.base._.roll(preset), blocks, person || vu.core._udata.person), next = function() {
 				if (todo.edits.length)
 					return vu.storage.edit(todo.edits.shift(), next);
 				if (!todo.sets.length)
