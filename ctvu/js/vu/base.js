@@ -8,6 +8,25 @@ vu.base = {
 			tail: { thing: "Tail", bone: 0 },
 			wings: { thing: "Wings", bone: 2, preset: true } // (preset: so the next one can take them off)
 		},
+		// what the base menu offers besides the presets themselves: one of them at random, or a random anyone (see
+		// templates.one.random - no preset at all)
+		SURPRISE: "surprise me! (a random preset)",
+		RANDOM: "random everything (no preset)",
+		// a choice of those (or a preset's name), made a [name, spec] - the name says which, for prompts
+		pick: function(choice) {
+			var _ = vu.base._, presets = templates.one.person, name;
+			if (choice == _.RANDOM)
+				return ["random", templates.one.random];
+			name = (choice == _.SURPRISE) ? CT.data.choice(Object.keys(presets)) : choice;
+			return [name, presets[name]];
+		},
+		// every spec that might have put something on a character (the presets, and the random one): so the next can
+		// take it off
+		specs: function() {
+			return Object.values(templates.one.person).concat(templates.one.random ? [templates.one.random] : []);
+		},
+		// eye colors: maps/one/eye_[color].jpg (see harness/morphs/eyes.py) - brown, the original
+		eye: color => "/maps/one/" + ((color == "brown") ? "eye_brown_basic" : ("eye_" + color)) + ".jpg",
 		blank: function() { // (a mod's, or worn gear's, layout)
 			return {
 				left: { leg: {}, arm: {}, hand: {} },
@@ -108,7 +127,7 @@ vu.base = {
 				});
 			};
 			gear = JSON.parse(JSON.stringify(gear));
-			Object.values(templates.one.person).forEach(p => p.gear && strip(gear, p.gear));
+			_.specs().forEach(p => p.gear && strip(gear, p.gear));
 			return gear;
 		},
 		// a hair, beard, tail, or wings (val: see templates.one.person): replaces the one that's there, if any
@@ -153,7 +172,7 @@ vu.base = {
 				for (animal of _.animals)
 					if (morphs[animal])
 						morphs[animal] = 0;
-				Object.values(templates.one.person).forEach(function(pr) { // (nor any other preset's - eg chiseled)
+				_.specs().forEach(function(pr) { // (nor any other preset's - eg chiseled)
 					_.shapes(pr.morphs).forEach(function(shape) {
 						for (var m in shape)
 							if (morphs[m] && _.could(shape[m], morphs[m]))
@@ -164,7 +183,7 @@ vu.base = {
 			}
 			if (has("bodymorphs")) {
 				morphs = CT.merge(body.morphs);
-				Object.values(templates.one.person).forEach(function(pr) { // (likewise - eg curvy)
+				_.specs().forEach(function(pr) { // (likewise - eg curvy)
 					_.shapes(pr.bodymorphs).forEach(function(shape) {
 						for (var m in shape)
 							if (morphs[m] && _.could(shape[m], morphs[m]))
@@ -191,9 +210,14 @@ vu.base = {
 					sets.push([body.key, { color: 0xffffff }, "material"]);
 			}
 			has("bodyfur") && sets.push([body.key, { fur: preset.bodyfur }]);
+			if (has("eyes")) // (both: a texture of their own - its stored one cleared, or it'd win)
+				(head.parts || []).filter(p => p.kind == "eye").forEach(function(eye) {
+					edz.push({ key: eye.key, texture: null });
+					sets.push([eye.key, { texture: _.eye(preset.eyes) }]);
+				});
 			// (its own skin color's kept aside, for when a preset without one comes along)
 			skin = (head.material && "color" in head.material) ? head.material.color : 0xffffff;
-			painted = Object.values(templates.one.person).some(p => "skin" in p && _.could(p.skin, skin));
+			painted = _.specs().some(p => "skin" in p && _.could(p.skin, skin));
 			if (has("skin")) {
 				painted || sets.push([head.key, { ownskin: skin }]);
 				sets.push([head.key, { color: preset.skin }, "material"]);
@@ -233,21 +257,21 @@ vu.base = {
 			}
 		});
 	},
-	// for a character about to be made: a preset, whole - a random one, or any in particular - or none (cb gets its
-	// name, or null). closed instead: nothing happens
+	// for a character about to be made: a preset, whole - a random one, or any in particular - or random everything
+	// (_.RANDOM), or none (cb gets its name, or _.RANDOM, or null). closed instead: nothing happens
 	welcome: function(name, cb) {
 		CT.require("templates.one.person", true);
-		var names = Object.keys(templates.one.person), none = "none - keep it basic", any = "surprise me!";
+		var _ = vu.base._, none = "none - keep it basic";
 		CT.modal.choice({
 			noClose: false,
-			prompt: "want to start " + name + " off with a preset? (you can change everything later)",
-			data: [none, any].concat(names),
-			cb: pname => cb((pname == none) ? null : (pname == any) ? CT.data.choice(names) : pname)
+			prompt: "want to start " + name + " off with a preset - or as anyone at all? (you can change everything later)",
+			data: [none, _.SURPRISE, _.RANDOM].concat(Object.keys(templates.one.person)),
+			cb: pname => cb((pname == none) ? null : (pname == _.RANDOM) ? pname : _.pick(pname)[0])
 		});
 	},
-	// puts all of a preset into a (new) character - cb gets the person, as it ends up
+	// puts all of a preset (or of random everything: _.RANDOM) into a (new) character - cb gets the person, as it ends up
 	dress: function(person, pname, cb) {
-		var preset = templates.one.person[pname];
+		var preset = pname && vu.base._.pick(pname)[1];
 		if (!preset)
 			return cb(person);
 		vu.base._.apply(preset, Object.keys(preset), function() {
@@ -256,20 +280,21 @@ vu.base = {
 	},
 	preset: function() { // (see templates.one.person)
 		CT.require("templates.one.person", true);
-		var presets = templates.one.person, name = vu.core._udata.person.name;
+		var _ = vu.base._, name = vu.core._udata.person.name;
 		CT.modal.choice({
-			prompt: "which preset?",
-			data: Object.keys(presets),
-			cb: function(pname) {
-				var blocks = Object.keys(presets[pname]);
+			prompt: "which preset? (or a random one - or random everything: anyone at all)",
+			data: [_.SURPRISE, _.RANDOM].concat(Object.keys(templates.one.person)),
+			cb: function(choice) {
+				var [pname, preset] = _.pick(choice), blocks = Object.keys(preset);
 				CT.modal.choice({
-					prompt: "which parts of '" + pname + "' should " + name + " get? (these replace " + name
+					prompt: "which parts of " + ((pname == "random") ? "random everything" : ("'" + pname + "'"
+						+ ((choice == _.SURPRISE) ? " (picked at random)" : ""))) + " should " + name + " get? (these replace " + name
 						+ "'s own - there's no undo! anything you uncheck is left alone.)",
 					style: "multiple-choice",
 					selections: blocks,
 					data: blocks,
 					cb: function(picked) {
-						picked.length && vu.base._.apply(presets[pname], picked, vu.base._.reload);
+						picked.length && _.apply(preset, picked, _.reload);
 					}
 				});
 			}
@@ -374,7 +399,7 @@ vu.base = {
 	},
 	edit: function() {
 		var data = vu.core._udata, person = data.person,
-			choices = ["apply preset"], ioin = person.basepack.length ? "is" : "is not";
+			choices = ["apply preset / randomize"], ioin = person.basepack.length ? "is" : "is not";
 		if (data.people.length > 1) // impconf()
 			choices.push("import configuration");
 		if (!person.basepacks.length)
@@ -388,7 +413,7 @@ vu.base = {
 				"You may freely pass configuration blocks between your characters (see 'import configuration').",
 				"Additionally, you have the option of sharing aspects of your characters' configuration as a basepack ('register/edit basepack'), which essentially is a public character configuration.",
 				"Alternatively, you may incorporate other basepacks ('assign/reorder basepacks') into your character.",
-				"Or start from a preset ('apply preset'): a ready-made look and temperament - morphs, fur, hair, outfit, voice, mood, size, gear, etc - copied into your character, for you to tweak from there.",
+				"Or start from a preset ('apply preset / randomize'): a ready-made look and temperament - morphs, fur, hair, eyes, outfit, voice, mood, size, gear, etc - copied into your character, for you to tweak from there. Or roll the dice: a random preset, or random everything (anyone at all - a fresh roll each time).",
 				"In summary:",
 				"- If you have more than one character, you can do a full configuration import.",
 				"- If you do not have any basepacks assigned to this character, you can register this character as a basepack (composed of the configuration blocks you select).",
@@ -397,7 +422,7 @@ vu.base = {
 			], "kidvp"),
 			data: choices,
 			cb: function(sel) {
-				if (sel == "apply preset")
+				if (sel == "apply preset / randomize")
 					vu.base.preset();
 				else if (sel == "import configuration")
 					vu.base.impconf();
