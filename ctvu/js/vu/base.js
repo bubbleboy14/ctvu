@@ -152,7 +152,7 @@ vu.base = {
 		// the edits it takes to put these blocks of a preset into a character
 		edits: function(preset, blocks, person) {
 			var _ = vu.base._, body = person.body, head = body.parts.filter(p => p.kind == "head")[0],
-				edz = [], sets = [], has = b => blocks.includes(b) && b in preset, p = {}, animal, kind, morphs, skin, painted;
+				edz = [], sets = [], has = b => blocks.includes(b) && b in preset, p = {}, animal, kind, morphs, skin, painted, faced;
 			if (has("voice"))
 				p.voice = preset.voice;
 			if (has("mood"))
@@ -215,6 +215,15 @@ vu.base = {
 					edz.push({ key: eye.key, texture: null });
 					sets.push([eye.key, { texture: _.eye(preset.eyes) }]);
 				});
+			// a face of its own (eg a skull: the head's texture - its own kept aside, as the skin's is, below - and its
+			// stored one cleared, or it'd win); another's face off, for a preset without one
+			faced = _.specs().some(p => p.face && _.could(p.face, head.texture));
+			if (has("face")) {
+				faced || sets.push([head.key, { ownface: head.texture || null }]);
+				edz.push({ key: head.key, texture: null });
+				sets.push([head.key, { texture: preset.face }]);
+			} else if (has("morphs") && faced)
+				sets.push([head.key, { texture: head.ownface || "/maps/one/head.jpg" }]);
 			// (its own skin color's kept aside, for when a preset without one comes along)
 			skin = (head.material && "color" in head.material) ? head.material.color : 0xffffff;
 			painted = _.specs().some(p => "skin" in p && _.could(p.skin, skin));

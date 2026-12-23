@@ -255,6 +255,13 @@ vu.builders.tweak = {
 					cur && Object.keys(zco.styles).map(garment),
 					cur && CT.dom.div([
 						"skin", CT.dom.pad(),
+						select(["skin"].concat(zco.skinmaps), wearing.skinmap || "skin", function(v) { // (or bones...)
+							if (v == "skin")
+								delete wearing.skinmap;
+							else
+								wearing.skinmap = v;
+							_.saveBody({ outfit: wearing });
+						}), CT.dom.pad(),
 						("skin" in wearing) && CT.dom.link("like the head's", function() {
 							delete wearing.skin;
 							_.saveBody({ outfit: wearing });
