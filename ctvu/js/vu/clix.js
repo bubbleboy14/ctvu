@@ -177,7 +177,7 @@ vu.clix = {
 		else if (thing.opts.name == "bed") { // meh
 			other.push(CT.dom.button("sit", () => zcc.person.sit(thing)));
 			other.push(CT.dom.button("lie", () => zcc.person.lie(thing)));
-		} else if (thing.opts.kind == "horse")
+		} else if (thing.opts.kind == "horse" || thing.opts.mount) // (eg a boat - see zero.core.Boat)
 			other.push(vc.ridebutt(thing));
 		else {
 			var messer, messers = ["open", "use"], ispan = thing.opts.kind == "panel";
