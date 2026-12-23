@@ -382,7 +382,7 @@ vu.builders.zone = {
 				0, 800, 0 // meh, hacky (should use max height or something)
 			]), function(person) {
 				zero.core.util.setCurPer(person);
-				zcc.room.onReady(() => zcc.room.objects.forEach(vu.build.core.regObj));
+				zcc.room.onReady(() => zcc.room.getObjects(true).forEach(vu.build.core.regObj));
 				var r = vu.storage.get("room");
 				r ? _.set(r, true) : _.build();
 			});
@@ -421,7 +421,7 @@ vu.builders.zone = {
 	update: function(cb) {
 		zero.core.util.room(CT.merge({
 			onbuild: function(room) {
-				room.objects.forEach(vu.build.core.regObj);
+				room.getObjects(true).forEach(vu.build.core.regObj);
 				cb && cb();
 				zero.core.camera.cutifroom();
 			}

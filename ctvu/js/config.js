@@ -54,6 +54,7 @@
             "one.walls",
             "one.gates",
             "one.patmos",
+            "one.styx",
             "one.library",
             "one.scrolly",
             "one.kidroom"
